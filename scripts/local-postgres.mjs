@@ -5,17 +5,19 @@
 //
 //   node scripts/local-postgres.mjs start | stop | status
 //
-// The data directory is .local/pgdata inside the repository (ignored by git).
+// The data directory is .local/pgdata inside the repository (ignored by git),
+// or ATLAS_PGDATA_DIR when set (useful when the repository is inside a folder
+// synced by OneDrive or similar, which should not sync database files).
 // The server listens on 127.0.0.1 only, on ATLAS_DB_PORT.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import pg from 'pg';
 import { adminConnection, loadEnv, repoRoot } from './lib/env.mjs';
 
 loadEnv();
 
-const dataDir = join(repoRoot, '.local', 'pgdata');
+const dataDir = process.env.ATLAS_PGDATA_DIR ? resolve(process.env.ATLAS_PGDATA_DIR) : join(repoRoot, '.local', 'pgdata');
 const logFile = join(repoRoot, '.local', 'postgres.log');
 const exe = (name) => (process.platform === 'win32' ? `${name}.exe` : name);
 
@@ -37,6 +39,7 @@ const isRunning = () => spawnSync(exe('pg_ctl'), ['-D', dataDir, 'status'], { st
 async function start() {
   const connection = adminConnection();
   mkdirSync(join(repoRoot, '.local'), { recursive: true });
+  mkdirSync(dataDir, { recursive: true });
 
   if (!existsSync(join(dataDir, 'PG_VERSION'))) {
     const passwordFile = join(repoRoot, '.local', 'pwfile.tmp');

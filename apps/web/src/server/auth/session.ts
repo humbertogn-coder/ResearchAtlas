@@ -1,6 +1,6 @@
 import 'server-only';
 import { SignJWT, jwtVerify } from 'jose';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { appOrigin, authSecret } from '../config';
 
 export const SESSION_COOKIE = 'ra_session';
@@ -14,11 +14,18 @@ export interface Session {
   email: string;
 }
 
-function cookieOptions(maxAge: number) {
+/**
+ * Cookies are marked Secure when the deployment is configured with an https
+ * origin, or when the request reached the app through a proxy that terminated
+ * https (a tunnel or a reverse proxy sets X-Forwarded-Proto). A forged header
+ * can only make a cookie stricter, never weaker.
+ */
+async function cookieOptions(maxAge: number) {
+  const forwardedProto = (await headers()).get('x-forwarded-proto')?.split(',')[0]?.trim();
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: appOrigin().startsWith('https://'),
+    secure: appOrigin().startsWith('https://') || forwardedProto === 'https',
     path: '/',
     maxAge,
   };
@@ -34,13 +41,14 @@ export async function createSession(session: Session): Promise<void> {
     .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
     .sign(authSecret());
   const store = await cookies();
-  store.set(SESSION_COOKIE, token, cookieOptions(SESSION_TTL_SECONDS));
+  store.set(SESSION_COOKIE, token, await cookieOptions(SESSION_TTL_SECONDS));
 }
 
 export async function destroySession(): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE, '', cookieOptions(0));
-  store.set(WORKSPACE_COOKIE, '', cookieOptions(0));
+  const expired = await cookieOptions(0);
+  store.set(SESSION_COOKIE, '', expired);
+  store.set(WORKSPACE_COOKIE, '', expired);
 }
 
 export async function readSession(): Promise<Session | null> {
@@ -63,7 +71,7 @@ export async function readSession(): Promise<Session | null> {
 /** Remember which workspace the user is working in. Membership is re-checked on every request. */
 export async function rememberWorkspace(workspaceId: string): Promise<void> {
   const store = await cookies();
-  store.set(WORKSPACE_COOKIE, workspaceId, cookieOptions(60 * 60 * 24 * 30));
+  store.set(WORKSPACE_COOKIE, workspaceId, await cookieOptions(60 * 60 * 24 * 30));
 }
 
 export async function rememberedWorkspace(): Promise<string | null> {

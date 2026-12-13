@@ -15,6 +15,7 @@
     "dev": "npm run dev --workspace @research-atlas/web",
     "build": "npm run build --workspace @research-atlas/web",
     "start": "npm run start --workspace @research-atlas/web",
+    "start:private": "npm run start --workspace @research-atlas/web -- --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/tsconfig.json --noEmit",
     "db:up": "docker compose --env-file .env -f infra/docker-compose.yml up -d --wait",

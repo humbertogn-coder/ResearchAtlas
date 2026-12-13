@@ -58,6 +58,7 @@ that they exist, and are tested, before real data does.
 | Silent removal of content | Deletion is audited with a snapshot and refused for reviewed or taught concepts | `tests/db/authoring.test.ts` |
 | Injecting unreviewed claims into a lesson | The database rebuilds the lesson body from known fields; a new version is always a draft with unchecked citations; widgets are chosen by key, never supplied as code | `tests/db/lesson-authoring.test.ts`, `tests/api/lesson-authoring.test.ts` |
 | Markup or script injection through authored lessons | Markdown rendered without raw HTML; links limited to https and sanitized; DOI and link formats validated in the database | `tests/db/lesson-authoring.test.ts`, `packages/domain` schema tests |
+| Exposure when the app is shown through a tunnel | Server bound to `127.0.0.1`; database not reachable through the tunnel; demo password generated locally and never in the repository; sign-in page hides the demo accounts in production; cookies Secure behind https | `tests/api/api.test.ts` (Secure cookie), manual request checks; `cloudflared` itself not exercised |
 | Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
 | Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
 | Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
@@ -82,6 +83,7 @@ that they exist, and are tested, before real data does.
 | No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |
 | Audit log has no viewer | Sign-in and review events are recorded, but owners and admins have no screen to read them | Settings module (phase 3) |
 | Reviewer and curator designation has no screen | `can_review` and `can_curate` are set in the database by an administrator | Settings module (phase 3) |
+| A shared demo has one password for all demo accounts and no allow-list | Anyone holding it can act as any demo person; demo account e-mails are public, so accounts can be locked for 15 minutes | Cloudflare Access on a named tunnel once a domain exists; per-address rate limiting |
 | Authors may paste text they have no right to publish | The form asks for the license and says so; nothing is verified | Workspace policy and review; out of scope for software |
 | Unsaved lesson edits are lost | There is no draft autosave | Editable drafts (later in phase 1) |
 | Deleted concepts and lessons are not recoverable in the app | Only the audit event keeps what was removed | Retention rules and soft delete (phase 3) |

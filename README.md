@@ -122,6 +122,14 @@ All demo accounts share one password. It is generated on your machine by
 | `npm run db:reset` | Drops the application schemas, migrates and seeds. Refuses to run on a non-local database or over non-demo data |
 | `npm run dev` | Development server on port 3000 |
 | `npm run build` then `npm run start` | Production build and server |
+| `npm run start:private` | Production server bound to `127.0.0.1`, for showing a demo through a tunnel |
+
+### Show it to someone else
+
+To let a few people try the synthetic demo without deploying anything, see
+[docs/deploy/private-demo.md](docs/deploy/private-demo.md): the app keeps
+running on your computer and a Cloudflare quick tunnel gives it a temporary
+address.
 
 ### Notes for Windows
 
@@ -179,7 +187,7 @@ PostgreSQL 16.15, Chrome 158), from a clean copy of the repository:
 | `npm run test:content` | 65 of 65 passed |
 | `npm run test:db` | 111 of 111 passed, on the fresh seed and again after the API and end-to-end runs |
 | `npm run build` | Succeeded |
-| `npm run test:api` | 63 of 63 passed |
+| `npm run test:api` | 64 of 64 passed |
 | `npm run test:e2e` | 32 of 32 passed (Chrome) |
 
 As a check on the tests themselves, the curator rule was loosened to every
@@ -195,6 +203,8 @@ Not verified:
 - The GitHub Actions workflow, including the secret scan: the repository has
   been pushed, but the result of the run was not available when this was
   written. Check the Actions tab.
+- The Cloudflare tunnel steps in `docs/deploy/private-demo.md`: the app was
+  tested with the requests a tunnel sends, but `cloudflared` itself was not run.
 - Running the schema on a Supabase project.
 - Browsers other than Chrome; real assistive technology (only automated checks
   and keyboard tests were run).

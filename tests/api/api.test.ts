@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { baseUrl, demo } from '../support/env';
+import { baseUrl, demo, demoPassword } from '../support/env';
 import { seed } from '../support/seed-facts';
 import { ApiClient, signedIn } from './client';
 
@@ -103,6 +103,20 @@ describe('signing in', () => {
     const notJson = await client.post('/api/v1/auth/login', '{not json');
     expect(notJson.status).toBe(400);
     expect(notJson.json.error.code).toBe('bad_request');
+  });
+
+  it('marks the session cookie Secure only when the request arrived over https', async () => {
+    const plain = await new ApiClient().login(demo.northStudent);
+    expect(plain.headers.getSetCookie().find((c) => c.startsWith('ra_session='))).not.toMatch(/;\s*Secure/i);
+
+    // What a tunnel or reverse proxy that terminates https sends to the app.
+    const proxied = await new ApiClient().post(
+      '/api/v1/auth/login',
+      { email: demo.northStudent, password: demoPassword() },
+      { headers: { 'x-forwarded-proto': 'https' } },
+    );
+    expect(proxied.status).toBe(200);
+    expect(proxied.headers.getSetCookie().find((c) => c.startsWith('ra_session='))).toMatch(/;\s*Secure/i);
   });
 
   it('sets an HttpOnly, SameSite session cookie', async () => {
