@@ -30,5 +30,8 @@ that is not demo data.
 
 ## References and citations
 
-A citation is shown as "not yet checked" until a reviewer has compared it with
-the source. All seeded references are in that state.
+A citation is shown as "not yet checked" until a reviewer records that they
+compared it with the source. The seed never records such a check, so every
+citation of the demo lessons starts unchecked. A check recorded by a demo
+account demonstrates the workflow; it is not evidence that the citation is
+correct.

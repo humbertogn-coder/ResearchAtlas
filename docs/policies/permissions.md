@@ -19,6 +19,8 @@ form of this page.
 | Read the workspace security log | yes | yes | no | no | no |
 | Record own learning progress | yes | yes | yes | yes | on shared lessons |
 | Review concepts, links and lessons | if designated | if designated | yes | if designated | never |
+| Confirm a citation or report a problem with it | if designated | if designated | yes | if designated | never |
+| See the state of a lesson's citations, including reported problems | yes | yes | yes | yes | on shared lessons |
 | See who reviewed a record, and the review history | yes | yes | yes | yes | status and time only |
 | Create or edit concepts, lessons, memberships | not in this release | | | | |
 

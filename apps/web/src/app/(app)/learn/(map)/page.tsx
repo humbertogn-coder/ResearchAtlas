@@ -98,7 +98,8 @@ export default async function LearnPage({
         ) : null}
         <p className="text-sm text-muted" data-testid="review-summary">
           Reviewed so far: {data.review.lessons.reviewed} of {data.review.lessons.total} lessons and{' '}
-          {data.review.concepts.reviewed} of {data.review.concepts.total} concepts.{' '}
+          {data.review.concepts.reviewed} of {data.review.concepts.total} concepts. Citations confirmed against their
+          source: {data.review.citations.confirmed} of {data.review.citations.total}.{' '}
           {workspace.canReview ? (
             <Link href="/learn/review" className="link">
               Open the review queue

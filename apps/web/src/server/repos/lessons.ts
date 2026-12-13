@@ -5,6 +5,7 @@ import {
   type LessonBody,
   type LessonLevel,
   type ProgressStatus,
+  type ReferenceCheckState,
   type ReviewStatus,
 } from '@research-atlas/domain';
 import type { Db } from '../db';
@@ -51,6 +52,8 @@ export interface LessonDetail extends LessonSummary {
   publishedAt: string;
   progressDetail: LessonProgress;
   prerequisites: LessonPrerequisite[];
+  /** Current check of each citation, keyed by reference id. Unchecked citations have no entry. */
+  referenceChecks: Record<string, ReferenceCheckState>;
 }
 
 interface SummaryRow {
@@ -142,6 +145,7 @@ export async function getLesson(
   // Stored content is validated on the way out as well as on the way in.
   const body = lessonBodySchema.parse(row.body);
   const prerequisites = await listPrerequisites(db, workspaceId, row.concept_id);
+  const referenceChecks = await getReferenceChecks(db, workspaceId, row.id, row.current_version);
 
   return {
     ...toSummary(row),
@@ -159,7 +163,43 @@ export async function getLesson(
       updatedAt: row.progress_updated_at?.toISOString() ?? null,
     },
     prerequisites,
+    referenceChecks,
   };
+}
+
+/** Current citation checks of one lesson version. The checker's name is null for guests. */
+export async function getReferenceChecks(
+  db: Db,
+  workspaceId: string,
+  lessonId: string,
+  version: number,
+): Promise<Record<string, ReferenceCheckState>> {
+  const { rows } = await db.query<{
+    reference_id: string;
+    outcome: 'confirmed' | 'problem';
+    note: string;
+    created_at: Date;
+    checker_name: string | null;
+    self_check: boolean;
+  }>(
+    `select s.reference_id, s.outcome, s.note, s.created_at, p.display_name as checker_name, s.self_check
+     from public.reference_check_state s
+     left join public.profiles p on p.id = s.checker_id
+     where s.workspace_id = $1 and s.lesson_id = $2 and s.lesson_version = $3`,
+    [workspaceId, lessonId, version],
+  );
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.reference_id,
+      {
+        status: row.outcome,
+        note: row.note,
+        checkedAt: row.created_at.toISOString(),
+        checkedByName: row.checker_name,
+        selfCheck: row.self_check,
+      },
+    ]),
+  );
 }
 
 async function listPrerequisites(db: Db, workspaceId: string, conceptId: string): Promise<LessonPrerequisite[]> {

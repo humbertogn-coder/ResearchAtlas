@@ -1,7 +1,7 @@
 # Architecture
 
-Status: describes the code in this repository after the second vertical slice
-(phase 0, Learn, and the content review workflow). Sections marked *planned* describe intent,
+Status: describes the code in this repository after the third vertical slice
+(phase 0, Learn, content review and citation checks). Sections marked *planned* describe intent,
 not software. `PROJECT_SPEC.md` is the source of truth for scope.
 
 ## 1. System at a glance
@@ -95,9 +95,9 @@ Implemented tables:
 | Domain | Tables |
 |---|---|
 | Identity | `auth.users` (local shim), `profiles`, `workspaces`, `workspace_memberships`, `projects`, `project_memberships` |
-| Science | `entities`, `relationships`, `review_decisions` |
+| Science | `entities`, `relationships`, `review_decisions`, `reference_checks` (with the view `reference_check_state`) |
 | Training | `lessons`, `lesson_versions`, `learning_paths`, `path_steps`, `lesson_progress` |
-| Operations | `audit_events` (sign-in and content review events) |
+| Operations | `audit_events` (sign-in, content review and citation check events) |
 
 ### Conventions
 
@@ -133,6 +133,16 @@ audit event. Application users have no `UPDATE` on content tables. A lesson
 review is tied to the lesson version, and it does not verify the lesson's
 citations, which keep their own state (ADR 0007).
 
+### Citation checks
+
+Whether a citation was compared with its source is not part of the lesson. A
+reviewer records it per reference through `app.check_reference`: `confirmed`,
+`problem` (with a required description) or `withdrawn`. Rows are appended to
+`reference_checks`; the latest row is the state, exposed by the view
+`reference_check_state`. Everyone who can read the lesson sees the state of its
+citations. Checks are tied to the lesson version and are independent of the
+lesson's review (ADR 0008).
+
 ### Learning progress
 
 `lesson_progress` belongs to the learner. Policies allow only
@@ -154,6 +164,9 @@ deliberate product decision (see `docs/policies/privacy-and-fair-use.md`).
 - **Review.** A review queue for reviewers (`/learn/review`), a review panel
   and history on each lesson, and the reviewer and time shown wherever a
   record's status appears. Times are printed in UTC and labelled as such.
+- **Citations.** Each reference of a lesson shows whether it was confirmed
+  against its source, by whom and when, or that a problem was reported.
+  Reviewers record this next to the reference.
 - **Numerics.** Widget calculations live in `packages/domain`, are unit tested
   and state their assumptions in the UI. The Python examples shown in lessons
   are separate files with their own tests.

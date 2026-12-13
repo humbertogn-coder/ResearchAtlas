@@ -282,7 +282,7 @@ describe('roles over HTTP', () => {
 });
 
 describe('lesson content and progress', () => {
-  it('returns a lesson with its structured body, prerequisites and unverified references', async () => {
+  it('returns a lesson with its structured body, prerequisites and citation checks', async () => {
     const response = await student.get(`/api/v1/lessons/${lessonId(northLessons, 'kmc-event-selection')}`);
     expect(response.status).toBe(200);
     const { lesson } = response.json;
@@ -293,7 +293,9 @@ describe('lesson content and progress', () => {
       'Arrhenius rate expression',
       'Python for research scripting',
     ]);
-    expect(lesson.body.references.every((r: { verification: string }) => r.verification === 'unverified')).toBe(true);
+    // A lesson cannot declare its own citations as checked; checks are separate records.
+    expect(lesson.body.references.some((r: object) => 'verification' in r)).toBe(false);
+    expect(typeof lesson.referenceChecks).toBe('object');
     expect(lesson.reviewStatus).toBe('draft');
     expect(lesson.isDemo).toBe(true);
   });

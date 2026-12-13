@@ -111,7 +111,7 @@ test.describe('learning', () => {
     await expect(page.getByRole('heading', { name: 'Assumptions in this lesson' })).toBeVisible();
     const buildsOn = page.getByRole('region', { name: 'Builds on' });
     await expect(buildsOn.getByRole('link', { name: 'Arrhenius rate expression' })).toBeVisible();
-    await expect(page.getByText('Citation not yet checked against the source by a reviewer.').first()).toBeVisible();
+    await expect(page.getByText('Not yet checked against the source.').first()).toBeVisible();
   });
 
   test('offers the concept map as a keyboard-operable list', async ({ page }) => {

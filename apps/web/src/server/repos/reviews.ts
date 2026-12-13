@@ -24,6 +24,8 @@ export interface ReviewSummary {
   lessons: { reviewed: number; total: number };
   concepts: { reviewed: number; total: number };
   links: { reviewed: number; total: number };
+  /** Citations of the current lesson versions. */
+  citations: { confirmed: number; problems: number; total: number };
   /** Records in a state a reviewer can approve. */
   awaiting: number;
 }
@@ -69,10 +71,20 @@ export async function listReviewQueue(db: Db, workspaceId: string): Promise<Revi
     `select q.*, rp.display_name as reviewed_by_name
      from (
        select 'lesson'::public.review_target as target_type, l.id, l.title,
-              'Version ' || l.current_version || ', teaches ' || c.title as detail,
+              'Version ' || l.current_version || ', teaches ' || c.title || '. Citations: '
+                || (select count(*) from public.reference_check_state s
+                    where s.lesson_id = l.id and s.lesson_version = l.current_version and s.outcome = 'confirmed')
+                || ' of ' || jsonb_array_length(v.body -> 'references') || ' confirmed'
+                || case (select count(*) from public.reference_check_state s
+                         where s.lesson_id = l.id and s.lesson_version = l.current_version and s.outcome = 'problem')
+                     when 0 then '' when 1 then ', 1 with a reported problem'
+                     else ', ' || (select count(*) from public.reference_check_state s
+                                   where s.lesson_id = l.id and s.lesson_version = l.current_version and s.outcome = 'problem')
+                          || ' with a reported problem' end as detail,
               l.slug, l.review_status, l.reviewed_at, l.reviewed_by
        from public.lessons l
        join public.entities c on c.id = l.concept_id
+       join public.lesson_versions v on v.lesson_id = l.id and v.version = l.current_version
        where l.workspace_id = $1
        union all
        select 'entity', e.id, e.title, e.summary, null, e.review_status, e.reviewed_at, e.reviewed_by
@@ -136,12 +148,29 @@ export async function getReviewSummary(db: Db, workspaceId: string): Promise<Rev
     lessons: { reviewed: 0, total: 0 },
     concepts: { reviewed: 0, total: 0 },
     links: { reviewed: 0, total: 0 },
+    citations: { confirmed: 0, problems: 0, total: 0 },
     awaiting: 0,
   };
   for (const row of rows) {
     summary[row.kind] = { reviewed: Number(row.reviewed), total: Number(row.total) };
     summary.awaiting += Number(row.awaiting);
   }
+
+  const citations = await db.query<{ total: string; confirmed: string; problems: string }>(
+    `select coalesce(sum(jsonb_array_length(v.body -> 'references')), 0) as total,
+            (select count(*) from public.reference_check_state s
+             join public.lessons sl on sl.id = s.lesson_id and sl.current_version = s.lesson_version
+             where s.workspace_id = $1 and s.outcome = 'confirmed') as confirmed,
+            (select count(*) from public.reference_check_state s
+             join public.lessons sl on sl.id = s.lesson_id and sl.current_version = s.lesson_version
+             where s.workspace_id = $1 and s.outcome = 'problem') as problems
+     from public.lessons l
+     join public.lesson_versions v on v.lesson_id = l.id and v.version = l.current_version
+     where l.workspace_id = $1`,
+    [workspaceId],
+  );
+  const row = citations.rows[0];
+  if (row) summary.citations = { confirmed: Number(row.confirmed), problems: Number(row.problems), total: Number(row.total) };
   return summary;
 }
 

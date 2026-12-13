@@ -52,14 +52,13 @@ export function loadLesson(contentRoot, slug) {
       theory: sections.theory,
       code: withExamples(sections.code),
       example: sections.example,
-      // No reference in the seed has been checked against its source by a
-      // person. The UI shows this status next to every reference.
+      // Whether a citation was compared with its source is recorded later, by a
+      // reviewer, in reference_checks. It is never part of the lesson itself.
       references: meta.references.map((ref) => ({
         id: ref.id,
         citation: ref.citation,
         doi: ref.doi ?? null,
         url: ref.url ?? null,
-        verification: 'unverified',
       })),
     },
   };

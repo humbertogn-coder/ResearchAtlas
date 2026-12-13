@@ -116,6 +116,7 @@ describe('reviewing as the PI', () => {
       lessons: { reviewed: 0, total: 4 },
       concepts: { reviewed: 0, total: 15 },
       links: { reviewed: 0, total: 17 },
+      citations: { confirmed: 0, problems: 0, total: 15 },
       awaiting: 36,
     });
     expect(queue.lessons.map((l: { title: string }) => l.title)).not.toContain('Molecular dynamics: the time step');

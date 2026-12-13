@@ -57,7 +57,7 @@ test.describe('content review', () => {
     await expect(review).toContainText('Note: Worked example recomputed.');
     await expect(review).toContainText('The reviewer also authored this lesson.');
     // References are still individually unverified, and the page keeps saying so.
-    await expect(studentPage.getByText('Citation not yet checked against the source by a reviewer.').first()).toBeVisible();
+    await expect(studentPage.getByText('Not yet checked against the source.').first()).toBeVisible();
 
     await studentPage.goto('/learn');
     await expect(studentPage.getByTestId('review-summary')).toContainText('1 of 4 lessons');

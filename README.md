@@ -4,7 +4,7 @@ A research operating system for academic research groups: one place for what a
 lab teaches, what it has published, what it is working on and how its
 calculations are going, with permissions enforced per workspace and per project.
 
-**Status: early development, two vertical slices.** Two modules work today,
+**Status: early development, three vertical slices.** Two modules work today,
 Home and Learn. Everything else is on the roadmap and is labelled *Planned* in
 the app. The repository contains code and **synthetic demo data only**. It has
 not had a security review; do not put real research data into it.
@@ -31,12 +31,15 @@ university or research group.
   concepts, links and lessons as reviewed or reopen them. Every decision is
   kept in an append-only history, and the reviewer and time are shown next to
   the record. A lesson review is tied to the lesson version.
+- **Citation checks**: next to each reference of a lesson, a reviewer records
+  that it was compared with its source, or reports a problem with it. Readers
+  see the state, who recorded it and when. A lesson cannot declare its own
+  citations as checked.
 - Search over the concepts and lessons you are allowed to read.
 - Light and dark themes, responsive layout, loading, empty and error states.
 
 Not built: History, Projects, Library, Compute, Team, Assistant, Settings,
-content authoring, citation checks, file storage, any HPC connection, any AI
-function.
+content authoring, file storage, any HPC connection, any AI function.
 
 ## Requirements
 
@@ -137,13 +140,14 @@ npm run test:e2e
 |---|---|---|
 | Unit | `npm run test:unit` | Widget numerics, request schemas, graph helpers, number formatting |
 | Lesson examples | `npm run test:content` | The Python code shown in lessons runs and gives the stated results |
-| Database | `npm run test:db` | Default deny, workspace isolation, guest and PI limits, owner-only progress, cross-workspace constraints, and who can review what. Each test runs in a rolled-back transaction and does not depend on a fresh seed |
-| API | `npm run test:api` | Authentication, forged sessions, CSRF checks, cross-tenant 404s, input validation, progress persistence, review permissions and conflicts |
-| End-to-end | `npm run test:e2e` | Sign-in, role-aware screens, progress across reloads and sessions, keyboard list alternative, widgets, cross-tenant denial, the review workflow for PI, member and guest, automated accessibility checks |
+| Database | `npm run test:db` | Default deny, workspace isolation, guest and PI limits, owner-only progress, cross-workspace constraints, and who can review content and check citations. Each test runs in a rolled-back transaction and does not depend on a fresh seed |
+| API | `npm run test:api` | Authentication, forged sessions, CSRF checks, cross-tenant 404s, input validation, progress persistence, review and citation-check permissions and conflicts |
+| End-to-end | `npm run test:e2e` | Sign-in, role-aware screens, progress across reloads and sessions, keyboard list alternative, widgets, cross-tenant denial, the review and citation-check workflows for PI, member and guest, automated accessibility checks |
 
-The API and end-to-end tests change the demo accounts' lesson progress and the
-review status of demo content, and put both back afterwards. The append-only
-review history and the audit log keep the extra entries. `npm run db:reset`
+The API and end-to-end tests change the demo accounts' lesson progress, the
+review status of demo content and the state of its citations, and put all three
+back afterwards. The append-only histories and the audit log keep the extra
+entries. `npm run db:reset`
 returns everything to the seed state.
 To test against another address, set `ATLAS_TEST_BASE_URL`.
 
@@ -155,19 +159,19 @@ PostgreSQL 16.15, Chrome 158), from a clean copy of the repository:
 | Step | Result |
 |---|---|
 | `npm ci` | Installed; `npm audit` reported 0 known vulnerabilities |
-| `npm run setup`, `db:local:start`, `db:reset` | Database created, 3 migrations applied, demo data loaded |
+| `npm run setup`, `db:local:start`, `db:reset` | Database created, 4 migrations applied, demo data loaded |
 | `npm run lint` | No findings |
 | `npm run typecheck` | No errors |
-| `npm run test:unit` | 63 of 63 passed |
+| `npm run test:unit` | 67 of 67 passed |
 | `npm run test:content` | 30 of 30 passed |
-| `npm run test:db` | 62 of 62 passed, on the fresh seed and again after the API and end-to-end runs |
+| `npm run test:db` | 78 of 78 passed, on the fresh seed and again after the API and end-to-end runs |
 | `npm run build` | Succeeded |
-| `npm run test:api` | 44 of 44 passed |
-| `npm run test:e2e` | 21 of 21 passed (Chrome) |
+| `npm run test:api` | 52 of 52 passed |
+| `npm run test:e2e` | 24 of 24 passed (Chrome) |
 
-As a check on the tests themselves, row-level security was switched off on two
-tables: 14 database tests then failed. Letting every member review made the
-reviewer test fail. All passed again once the schema was restored.
+As a check on the tests themselves, row-level security was switched off on the
+citation check table: 5 database tests then failed, and passed again once it
+was restored. Earlier slices were checked the same way.
 
 Not verified:
 
@@ -175,8 +179,9 @@ Not verified:
 - `npm run db:up` (Docker Compose): the Compose file was written but Docker was
   not available where the project was built. The database tests were run
   against PostgreSQL started with `npm run db:local:start` instead.
-- The GitHub Actions workflow, including the secret scan: it has not run,
-  because nothing has been pushed.
+- The GitHub Actions workflow, including the secret scan: the repository has
+  been pushed, but the result of the run was not available when this was
+  written. Check the Actions tab.
 - Running the schema on a Supabase project.
 - Browsers other than Chrome; real assistive technology (only automated checks
   and keyboard tests were run).
@@ -224,10 +229,11 @@ workers/ connectors/ notebooks/   Placeholders for later phases
   in this repository. Reviewers are designated in the database; there is no
   screen for it.
 - The demo lessons are original drafts. No subject expert has reviewed them and
-  no citation has been checked against its source by a person. A review
-  recorded by a demo account does not change that, and the app says so.
-- Citations cannot be marked as checked yet; reviewing a lesson leaves each
-  reference as "not yet checked".
+  no citation has been compared with its source by a person. Reviews and
+  citation checks recorded by demo accounts do not change that, and the app
+  says so.
+- A reported problem with a citation is shown to readers, but the citation
+  itself cannot be corrected in the app yet.
 - Lesson equations are plain text; there is no math typesetting or syntax
   highlighting.
 - Failed sign-in limiting is per process and per account.
@@ -239,9 +245,9 @@ The full list, with the plan for each item, is in
 
 ## Next step
 
-The next smallest slice is **citation checks**: let a reviewer mark each
-reference of a lesson as checked against its source, and show who checked it
-and when. After that comes in-app authoring. See
+The next smallest slice is **authoring concepts and links** in the app: create
+and edit the simplest curated records, with an audit trail, and return an
+edited record to draft. Lesson authoring follows. See
 [docs/roadmap.md](docs/roadmap.md).
 
 ## License

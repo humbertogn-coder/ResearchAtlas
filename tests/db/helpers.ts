@@ -87,7 +87,7 @@ export async function inRolledBackTransaction(client: pg.Client, fn: () => Promi
 /**
  * Like inRolledBackTransaction, for the admin connection, but first removes
  * activity that manual use or the API and end-to-end tests leave behind
- * (lesson progress, review decisions, audit events, review statuses). The
+ * (lesson progress, review decisions, citation checks, audit events, review statuses). The
  * cleanup happens inside the transaction and is rolled back with it, so the
  * tests see the seed state without changing the database.
  */
@@ -95,6 +95,7 @@ export async function inCleanTransaction(admin: pg.Client, fn: () => Promise<voi
   await inRolledBackTransaction(admin, async () => {
     await admin.query('delete from public.lesson_progress');
     await admin.query('delete from public.review_decisions');
+    await admin.query('delete from public.reference_checks');
     await admin.query('delete from public.audit_events');
     for (const table of ['entities', 'relationships']) {
       await admin.query(`update public.${table} set review_status = 'draft', reviewed_by = null, reviewed_at = null where review_status <> 'draft'`);

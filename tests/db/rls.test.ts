@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lessonBodySchema } from '@research-atlas/domain';
@@ -34,6 +36,7 @@ const CONTENT_TABLES = [
   'path_steps',
   'lesson_progress',
   'review_decisions',
+  'reference_checks',
 ];
 
 let admin: pg.Client;
@@ -543,7 +546,7 @@ describe('seeded demo data', () => {
     expect(await count(admin, "select 1 from auth.users where email not like '%@atlas-demo.example'")).toBe(0);
   });
 
-  it('stores lesson bodies that satisfy the shared schema, with every reference marked unverified', async () => {
+  it('stores lesson bodies that satisfy the shared schema and ships no pre-checked citation', async () => {
     const { rows } = await admin.query<{ body: unknown; slug: string }>(
       'select v.body, l.slug from public.lesson_versions v join public.lessons l on l.id = v.lesson_id',
     );
@@ -551,9 +554,11 @@ describe('seeded demo data', () => {
     for (const row of rows) {
       const body = lessonBodySchema.parse(row.body);
       expect(body.references.length, row.slug).toBeGreaterThan(0);
-      expect(body.references.every((reference) => reference.verification === 'unverified'), row.slug).toBe(true);
       expect(body.code, row.slug).not.toContain('{{example:');
     }
+    // The seed never inserts a citation check: only a reviewer can record one.
+    const seed = readFileSync(join(process.cwd(), 'scripts', 'db.mjs'), 'utf8');
+    expect(seed).not.toMatch(/reference_checks|check_reference/);
   });
 
   it('meets the sprint target of 10 to 15 learning nodes in the pilot workspace', async () => {

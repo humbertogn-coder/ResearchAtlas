@@ -1,6 +1,6 @@
 # 0005. Lessons as structured, versioned records sourced from Markdown
 
-Status: Accepted
+Status: Accepted. The `verification` field of references is superseded by ADR 0008.
 Date: 2026-12-12
 
 ## Context

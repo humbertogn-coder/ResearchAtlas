@@ -14,9 +14,10 @@ Source of the lessons seeded into the demo workspaces.
 ## Status of this content
 
 Everything here was written for the ResearchAtlas demo. It has **not** been
-reviewed by a subject expert, and no citation has been checked against its
-source by a person. The app shows both facts next to each lesson and
-reference. Numbers labelled synthetic are invented to illustrate a procedure.
+reviewed by a subject expert, and no citation has been compared with its source
+by a person. In the app, a reviewer records both things separately: the lesson
+review, and a check of each citation. Neither can be declared in these files.
+Numbers labelled synthetic are invented to illustrate a procedure.
 
 The license of this content has not been decided (see the root README).
 

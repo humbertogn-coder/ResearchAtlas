@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  UNCHECKED_REFERENCE,
+  availableReferenceOutcomes,
   availableReviewDecision,
   canReviewContent,
   filterGraph,
@@ -8,7 +10,9 @@ import {
   neighborhoodQuerySchema,
   prerequisitesOf,
   progressInputSchema,
+  referenceCheckInputSchema,
   reviewInputSchema,
+  summarizeReferenceChecks,
   searchQuerySchema,
   summarizePathProgress,
   unlockedBy,
@@ -109,6 +113,35 @@ describe('review rules', () => {
   });
 });
 
+describe('citation checks', () => {
+  it('offers the outcomes that would change the state', () => {
+    expect(availableReferenceOutcomes('unchecked')).toEqual(['confirmed', 'problem']);
+    expect(availableReferenceOutcomes('confirmed')).toEqual(['problem', 'withdrawn']);
+    expect(availableReferenceOutcomes('problem')).toEqual(['confirmed', 'withdrawn']);
+  });
+
+  it('counts references without a recorded check as unchecked', () => {
+    const confirmed = { ...UNCHECKED_REFERENCE, status: 'confirmed' as const };
+    const problem = { ...UNCHECKED_REFERENCE, status: 'problem' as const, note: 'Wrong year.' };
+    expect(summarizeReferenceChecks(['a', 'b', 'c', 'd'], { a: confirmed, b: problem, zzz: confirmed })).toEqual({
+      total: 4,
+      confirmed: 1,
+      problems: 1,
+      unchecked: 2,
+    });
+    expect(summarizeReferenceChecks([], {})).toEqual({ total: 0, confirmed: 0, problems: 0, unchecked: 0 });
+  });
+
+  it('requires a description when a problem is reported', () => {
+    expect(referenceCheckInputSchema.safeParse({ referenceId: 'kohn-sham-1965', outcome: 'problem' }).success).toBe(false);
+    expect(referenceCheckInputSchema.safeParse({ referenceId: 'kohn-sham-1965', outcome: 'problem', note: '   ' }).success).toBe(false);
+    expect(referenceCheckInputSchema.parse({ referenceId: 'kohn-sham-1965', outcome: 'problem', note: ' Wrong pages. ' }).note).toBe('Wrong pages.');
+    expect(referenceCheckInputSchema.parse({ referenceId: 'kohn-sham-1965', outcome: 'confirmed' }).note).toBe('');
+    expect(referenceCheckInputSchema.safeParse({ referenceId: 'Bad Id', outcome: 'confirmed' }).success).toBe(false);
+    expect(referenceCheckInputSchema.safeParse({ referenceId: 'kohn-sham-1965', outcome: 'verified' }).success).toBe(false);
+  });
+});
+
 describe('lessonBodySchema', () => {
   const valid = {
     objectives: ['Understand X'],
@@ -117,11 +150,16 @@ describe('lessonBodySchema', () => {
     theory: 't',
     code: 'k',
     example: 'e',
-    references: [{ id: 'ref-1', citation: 'A. Author (2000).', doi: '10.1000/xyz123', url: null, verification: 'unverified' }],
+    references: [{ id: 'ref-1', citation: 'A. Author (2000).', doi: '10.1000/xyz123', url: null }],
   };
 
   it('accepts a complete body', () => {
     expect(lessonBodySchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('does not let a lesson declare its own citations as checked', () => {
+    const claimed = { ...valid, references: [{ ...valid.references[0], verification: 'verified' }] };
+    expect(lessonBodySchema.parse(claimed).references[0]).not.toHaveProperty('verification');
   });
 
   it('rejects missing sections, bad DOIs and non-https links', () => {

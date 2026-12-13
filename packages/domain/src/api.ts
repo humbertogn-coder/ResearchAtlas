@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { reviewDecisionSchema, reviewTargetSchema } from './access';
 import { entityTypeSchema, GRAPH_MAX_DEPTH } from './graph';
-import { progressStatusSchema } from './lesson';
+import { progressStatusSchema, referenceCheckOutcomeSchema } from './lesson';
 
 /** Request contracts of /api/v1. Responses are documented in docs/api.md. */
 
@@ -46,6 +46,18 @@ export const reviewInputSchema = z.object({
 export type ReviewInput = z.infer<typeof reviewInputSchema>;
 
 export const reviewHistoryQuerySchema = z.object({ targetType: reviewTargetSchema, targetId: z.uuid() });
+
+export const referenceCheckInputSchema = z
+  .object({
+    referenceId: z.string().regex(/^[a-z0-9-]{2,80}$/),
+    outcome: referenceCheckOutcomeSchema,
+    note: z.string().trim().max(2000).default(''),
+  })
+  .refine((input) => input.outcome !== 'problem' || input.note.length > 0, {
+    path: ['note'],
+    message: 'Describe the problem with the citation.',
+  });
+export type ReferenceCheckInput = z.infer<typeof referenceCheckInputSchema>;
 
 export const apiErrorCodes = [
   'bad_request',

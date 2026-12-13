@@ -32,3 +32,21 @@ export function trackErrors(page: Page): string[] {
   page.on('pageerror', (error) => errors.push(`uncaught: ${error.message}`));
   return errors;
 }
+
+/** Clear every citation check through the API. Must be called on a page signed in as a reviewer. */
+export async function clearReferenceChecks(page: Page): Promise<void> {
+  const origin = new URL(page.url()).origin;
+  const lessons = await page.request.get('/api/v1/lessons');
+  if (!lessons.ok()) return;
+  for (const summary of (await lessons.json()).lessons as { id: string }[]) {
+    const detail = await page.request.get(`/api/v1/lessons/${summary.id}`);
+    if (!detail.ok()) continue;
+    const checks = (await detail.json()).lesson.referenceChecks as Record<string, unknown>;
+    for (const referenceId of Object.keys(checks)) {
+      await page.request.post(`/api/v1/lessons/${summary.id}/reference-checks`, {
+        data: { referenceId, outcome: 'withdrawn', note: 'Test cleanup.' },
+        headers: { origin },
+      });
+    }
+  }
+}

@@ -45,7 +45,7 @@ export default async function ReviewQueuePage() {
     {
       id: 'lessons',
       title: 'Lessons',
-      hint: 'A review applies to the current version of the lesson. Open the lesson to read it before deciding.',
+      hint: 'A review applies to the current version of the lesson. Open the lesson to read it and to check its citations, which are recorded one by one in its References section.',
       items: queue.lessons,
       counts: summary.lessons,
     },
@@ -89,8 +89,13 @@ export default async function ReviewQueuePage() {
         </div>
       ) : null}
 
+      <p className="mt-6 max-w-3xl text-sm text-muted" data-testid="review-count-citations">
+        Citations confirmed against their source: {summary.citations.confirmed} of {summary.citations.total}
+        {summary.citations.problems > 0 ? `, ${summary.citations.problems} with a reported problem` : ''}.
+      </p>
+
       {groups.map((group) => (
-        <section key={group.id} className="mt-10" aria-labelledby={`queue-${group.id}`}>
+        <section key={group.id} className="mt-8" aria-labelledby={`queue-${group.id}`}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id={`queue-${group.id}`} className="text-lg font-semibold">
               {group.title}

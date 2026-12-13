@@ -1,8 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { accessLevelLabels, reviewStatusLabels } from '@research-atlas/domain';
+import {
+  UNCHECKED_REFERENCE,
+  accessLevelLabels,
+  reviewStatusLabels,
+  summarizeReferenceChecks,
+} from '@research-atlas/domain';
 import { LessonProgress } from '@/components/learn/lesson-progress';
+import { ReferenceCheckControl } from '@/components/learn/reference-check-control';
 import { ReviewControl } from '@/components/learn/review-control';
 import { Markdown } from '@/components/learn/markdown';
 import { ProgressPill, ReviewNote } from '@/components/ui/status';
@@ -11,6 +17,7 @@ import { LessonWidget } from '@/components/widgets/registry';
 import { requireContext } from '@/server/context';
 import { asUser } from '@/server/db';
 import { getLesson } from '@/server/repos/lessons';
+import { listReferenceCheckHistory } from '@/server/repos/reference-checks';
 import { listReviewHistory } from '@/server/repos/reviews';
 
 type Params = Promise<{ slug: string }>;
@@ -30,7 +37,8 @@ async function loadLesson(slug: string) {
       if (!lesson) return null;
       // Row-level security returns an empty history to guests.
       const history = await listReviewHistory(db, workspace.workspaceId, 'lesson', lesson.id);
-      return { lesson, history, canReview: workspace.canReview, isGuest: workspace.role === 'guest' };
+      const checkHistory = (await listReferenceCheckHistory(db, workspace.workspaceId, lesson.id)) ?? [];
+      return { lesson, history, checkHistory, canReview: workspace.canReview, isGuest: workspace.role === 'guest' };
     },
     { readOnly: true },
   );
@@ -44,8 +52,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function LessonPage({ params }: { params: Params }) {
   const loaded = await loadLesson((await params).slug);
   if (!loaded) notFound();
-  const { lesson, history, canReview, isGuest } = loaded;
-  const uncheckedReferences = lesson.body.references.filter((reference) => reference.verification !== 'verified').length;
+  const { lesson, history, checkHistory, canReview, isGuest } = loaded;
+  const references = lesson.body.references;
+  const citations = summarizeReferenceChecks(references.map((reference) => reference.id), lesson.referenceChecks);
+  const citationNumber = new Map(references.map((reference, index) => [reference.id, index + 1]));
+  const reviewCaution = [
+    citations.unchecked > 0
+      ? `${citations.unchecked} of ${citations.total} citations in this lesson have not been checked against their source.`
+      : '',
+    citations.problems > 0
+      ? `${citations.problems} ${citations.problems === 1 ? 'citation has' : 'citations have'} a reported problem.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const sections = [
     { id: 'concept', label: 'Concept' },
@@ -133,29 +153,89 @@ export default async function LessonPage({ params }: { params: Params }) {
         ) : null}
 
         <LessonSection id="references" title="References">
-          {lesson.body.references.length === 0 ? (
+          {references.length === 0 ? (
             <p className="text-muted">This lesson lists no references.</p>
           ) : (
-            <ol className="max-w-[68ch] list-decimal space-y-3 pl-5 text-[0.97rem]">
-              {lesson.body.references.map((reference) => {
-                const href = reference.doi ? `https://doi.org/${reference.doi}` : reference.url;
-                return (
-                  <li key={reference.id}>
-                    {reference.citation}{' '}
-                    {href ? (
-                      <a href={href} className="link break-all" rel="noreferrer noopener">
-                        {reference.doi ? `doi:${reference.doi}` : href}
-                      </a>
-                    ) : null}
-                    <span className="block text-sm text-muted">
-                      {reference.verification === 'verified'
-                        ? '✓ Citation checked against the source by a reviewer.'
-                        : 'Citation not yet checked against the source by a reviewer.'}
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
+            <>
+              <p className="max-w-[68ch] text-sm text-muted" data-testid="citation-summary">
+                {citations.confirmed} of {citations.total} citations confirmed against their source
+                {citations.problems > 0 ? `, ${citations.problems} with a reported problem` : ''}.
+                {canReview
+                  ? ' Confirm a citation only after comparing it with the source itself; the link next to it is the quickest way there.'
+                  : ''}
+              </p>
+              <ol className="mt-4 max-w-[68ch] list-decimal space-y-5 pl-5 text-[0.97rem]">
+                {references.map((reference, index) => {
+                  const href = reference.doi ? `https://doi.org/${reference.doi}` : reference.url;
+                  const check = lesson.referenceChecks[reference.id] ?? UNCHECKED_REFERENCE;
+                  return (
+                    <li key={reference.id} data-testid={`reference-${reference.id}`}>
+                      {reference.citation}{' '}
+                      {href ? (
+                        <a href={href} className="link break-all" rel="noreferrer noopener">
+                          {reference.doi ? `doi:${reference.doi}` : href}
+                        </a>
+                      ) : null}
+                      {check.status === 'problem' ? (
+                        <span className="mt-1.5 block rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
+                          <strong className="font-semibold">Problem reported</strong>
+                          {check.checkedByName ? ` by ${check.checkedByName}` : ''}
+                          {check.checkedAt ? (
+                            <>
+                              {' on '}
+                              <time dateTime={check.checkedAt}>{formatTimestamp(check.checkedAt)}</time>
+                            </>
+                          ) : null}
+                          : {check.note}
+                        </span>
+                      ) : check.status === 'confirmed' ? (
+                        <span className="mt-0.5 block text-sm text-ok">
+                          Checked against the source{check.checkedByName ? ` by ${check.checkedByName}` : ''}
+                          {check.checkedAt ? (
+                            <>
+                              {' on '}
+                              <time dateTime={check.checkedAt}>{formatTimestamp(check.checkedAt)}</time>
+                            </>
+                          ) : null}
+                          .{check.note ? ` Note: ${check.note}` : ''}
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 block text-sm text-muted">Not yet checked against the source.</span>
+                      )}
+                      {canReview ? (
+                        <ReferenceCheckControl
+                          lessonId={lesson.id}
+                          referenceId={reference.id}
+                          status={check.status}
+                          subject={`citation ${index + 1}`}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ol>
+              {checkHistory.length > 0 ? (
+                <details className="mt-5 max-w-[68ch] text-sm" data-testid="citation-history">
+                  <summary className="cursor-pointer font-medium">Citation check history ({checkHistory.length})</summary>
+                  <ol className="mt-2 space-y-3">
+                    {checkHistory.map((entry) => (
+                      <li key={entry.id}>
+                        <span className="block">
+                          Citation {citationNumber.get(entry.referenceId) ?? `"${entry.referenceId}"`}:{' '}
+                          {entry.outcome === 'confirmed' ? 'confirmed' : entry.outcome === 'problem' ? 'problem reported' : 'check cleared'}
+                          {entry.checkerName ? ` by ${entry.checkerName}` : ''}, version {entry.lessonVersion}
+                        </span>
+                        <time dateTime={entry.createdAt} className="block text-muted">
+                          {formatTimestamp(entry.createdAt)}
+                        </time>
+                        {entry.selfCheck ? <span className="block text-muted">The checker also authored this lesson.</span> : null}
+                        {entry.note ? <span className="mt-0.5 block">Note: {entry.note}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
+            </>
           )}
           <p className="mt-6 max-w-[68ch] text-sm text-muted">
             Content license: {lesson.contentLicense} Shared with: {accessLevelLabels[lesson.access].toLowerCase()}.
@@ -197,8 +277,8 @@ export default async function LessonPage({ params }: { params: Params }) {
                   status={lesson.reviewStatus}
                   subject={lesson.title}
                   caution={
-                    uncheckedReferences > 0
-                      ? `${uncheckedReferences} of ${lesson.body.references.length} citations in this lesson have not been checked against their source. Reviewing the lesson does not mark them as checked.`
+                    reviewCaution
+                      ? `${reviewCaution} Reviewing the lesson does not change the state of its citations.`
                       : undefined
                   }
                 />

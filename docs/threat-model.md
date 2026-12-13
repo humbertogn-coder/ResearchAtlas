@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the first two vertical slices (identity, workspaces, Learn, content review). Written as a
+Scope: the first three vertical slices (identity, workspaces, Learn, content review, citation checks). Written as a
 working document: each later module extends it before it is built. This is a
 design-level analysis by the project itself, not an independent security review.
 
@@ -50,6 +50,8 @@ that they exist, and are tested, before real data does.
 | Privilege escalation through writes | Content tables are read-only for app users; memberships cannot be written | `tests/db` "content is read-only" |
 | Falsified review status | One write path (`app.review_content`) that checks readability and reviewer rights; no direct `UPDATE`; reviewer taken from the session, never from input | `tests/db/review.test.ts`, `tests/api/review.test.ts` |
 | Rewriting review history | `review_decisions` is append-only; updates are refused for every role | `tests/db/review.test.ts` |
+| A lesson vouching for its own citations | The lesson body cannot carry a "checked" flag; checks exist only as reviewer-written records | `packages/domain` schema tests, `tests/db/reference-checks.test.ts` |
+| Falsified or rewritten citation checks | One write path (`app.check_reference`); append-only history; checker taken from the session; the citation must exist in the lesson's current version | `tests/db/reference-checks.test.ts`, `tests/api/reference-checks.test.ts` |
 | Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
 | Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
 | Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
@@ -74,7 +76,8 @@ that they exist, and are tested, before real data does.
 | No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |
 | Audit log has no viewer | Sign-in and review events are recorded, but owners and admins have no screen to read them | Settings module (phase 3) |
 | Reviewer designation has no screen | `can_review` is set in the database by an administrator | Settings module (phase 3) |
-| Self-review is possible | A reviewer can approve their own record; the history marks it | Optional two-person rule as workspace policy |
+| Self-review is possible | A reviewer can approve their own record or confirm their own citation; the history marks it | Optional two-person rule as workspace policy |
+| "Confirmed" is a human claim | The software records that a reviewer says a citation matches its source; it cannot verify it | Attribution in the history now; metadata cross-checks with the History pipeline (phase 2) |
 | Security-definer helper functions | A mistake in one would bypass row-level security | Kept few and small; each only answers a question about the caller; covered by tests |
 | Table owner bypasses row-level security | Migrations and seed see everything | Admin credentials are never given to the web app; tests assert no app role owns a table |
 | GitHub Actions pinned by tag, not commit | A compromised action tag could run in CI | Pin by commit SHA before the repository has secrets |

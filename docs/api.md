@@ -33,9 +33,11 @@ An OpenAPI document is not generated yet.
 | `GET /projects` | Projects visible to the caller in the active workspace | Read-only listing; the Projects module is not built |
 | `GET /graph/neighborhood` | Nodes and edges of the learning graph | Query `focus` (entity id, optional), `depth` (1 or 2, default 1), `types` (comma-separated). Response has `truncated` |
 | `GET /lessons` | Lessons with the caller's own progress | |
-| `GET /lessons/{id}` | One lesson: metadata, structured body, prerequisites, own progress | |
+| `GET /lessons/{id}` | One lesson: metadata, structured body, prerequisites, own progress, and `referenceChecks` (current state of each checked citation, keyed by reference id) | |
 | `GET /lessons/{id}/progress` | The caller's progress on a lesson | |
 | `PUT /lessons/{id}/progress` | Set the caller's progress | Body `{ status }` with `not_started`, `in_progress` or `completed`. Idempotent |
+| `GET /lessons/{id}/reference-checks` | History of citation checks of a lesson, newest first | Readable by whoever can read the lesson; checker names are null for guests |
+| `POST /lessons/{id}/reference-checks` | Record a check of one citation | Body `{ referenceId, outcome, note? }` with `outcome` `confirmed`, `problem` (note required) or `withdrawn`. 403 if not a reviewer, 404 if the lesson is not readable or has no such citation, 409 if the citation is already in that state |
 | `GET /learning-paths` | Paths and their steps with own progress | Steps the caller cannot read are omitted |
 | `GET /reviews/queue` | Reviewer's work list and counts for the active workspace | 403 unless the caller is a reviewer |
 | `POST /reviews` | Record a review decision | Body `{ targetType, targetId, decision, note? }` with `targetType` `entity`, `relationship` or `lesson` and `decision` `approved` or `reopened`. 403 if not a reviewer, 404 if the record is not readable, 409 if the decision does not fit the current status |

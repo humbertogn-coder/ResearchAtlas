@@ -10,7 +10,7 @@ the previous one.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Scope, ADRs, threat model, repository, synthetic fixtures, auth and row-level security | Done in sprint 1 |
-| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2) |
+| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3) |
 | 2 | Publication catalog, timeline, extraction pilot | Not started |
 | 3 | Projects, research log, evidence, files, team view, settings | Not started |
 | 4 | Compute monitor, parsers, estimates | Not started |
@@ -57,7 +57,7 @@ Delivered:
    it before it is presented as reliable.
 6. No license has been chosen for code or content.
 
-## Sprint 2 (this delivery)
+## Sprint 2
 
 Goal: the first write path to curated content, the review workflow.
 
@@ -81,29 +81,53 @@ Assumptions made in sprint 2 (ADR 0007):
 3. Guests see that a record is reviewed and when, not by whom.
 4. Reviewing a lesson does not verify its citations.
 
+## Sprint 3 (this delivery)
+
+Goal: make the state of every citation explicit and attributable.
+
+Delivered:
+
+- `reference_checks`: an append-only record per citation and lesson version,
+  written only through `app.check_reference`.
+- Outcomes: confirmed, problem (with a required description), withdrawn.
+- Lesson pages show the state of each citation, who recorded it and when, and
+  give reviewers the controls next to the citation; a history lists every check.
+- Counts of confirmed citations in Learn, the review queue and the lesson
+  review form.
+- The lesson body can no longer declare a citation as checked.
+- Negative tests at database, API and browser level.
+
+Assumptions made in sprint 3 (ADR 0008):
+
+1. Whoever can read a lesson can see the state of its citations, including a
+   reported problem.
+2. Citation checks and lesson review are independent; neither blocks the other.
+3. A check belongs to one lesson version.
+
 ## Remaining phase 1 work
 
 Exit gate: 10 to 15 **reviewed** nodes, two interactive examples, real CRUD,
 cross-tenant tests pass.
 
-The software side of "reviewed nodes" now exists. Meeting the gate still needs
-a subject expert to read the demo concepts and lessons and record real reviews;
-reviews made by demo accounts do not count.
+The software for reviewing content and checking citations now exists. Meeting
+the gate still needs a subject expert to read the demo concepts and lessons,
+look up the fifteen citations, and record real reviews and checks; anything
+recorded by demo accounts does not count.
 
-1. **Citation checks** (next smallest slice). Let a reviewer mark each
-   reference of a lesson as checked against its source, with who and when, and
-   show it per reference. Lesson versions are immutable, so the check is its
-   own record. This closes the gap between "lesson reviewed" and "citations not
-   yet checked".
-2. Authoring: create and edit concepts, links and lesson versions in the app,
-   with optimistic concurrency. Publishing a new lesson version resets its
-   review.
-3. A screen to designate reviewers (part of Settings).
+1. **Authoring concepts and links** (next smallest slice). Let a reviewer or
+   designated curator create and edit concepts and the links between them in
+   the app, with optimistic concurrency and an audit trail. An edit returns the
+   record to draft. This is the "real CRUD" of the exit gate, started on the
+   simplest records.
+2. Authoring lessons: new immutable versions; a new version starts unreviewed
+   and with unchecked citations.
+3. A screen to designate reviewers and curators (part of Settings).
 4. Learning path enrollment and a per-learner "next steps" list.
 5. Math rendering in lessons (KaTeX) and syntax highlighting, if reviewers ask
    for it.
 6. Performance baseline for graph queries on 10k synthetic nodes and edges.
-7. Verify the Windows and WSL2 setup paths on a real machine.
+7. Verify the Windows and WSL2 setup paths on a real machine, and the first
+   GitHub Actions run.
 
 ## Phase 2 preview: History
 
