@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demo } from '../support/env';
+import { seed } from '../support/seed-facts';
 import { ApiClient, signedIn } from './client';
 
 /**
@@ -131,7 +132,7 @@ describe('checking citations as the PI', () => {
       status: 'problem',
       note: 'The page range should be checked again.',
     });
-    expect((await pi.get('/api/v1/reviews/queue')).json.summary.citations).toEqual({ confirmed: 1, problems: 1, total: 15 });
+    expect((await pi.get('/api/v1/reviews/queue')).json.summary.citations).toEqual({ confirmed: 1, problems: 1, total: seed.north.citations });
     const queued = (await pi.get('/api/v1/reviews/queue')).json.queue.lessons.find((l: { id: string }) => l.id === id);
     expect(queued.detail).toContain('Citations: 1 of 4 confirmed, 1 with a reported problem');
 

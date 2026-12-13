@@ -23,6 +23,7 @@ const SHAPES: Partial<Record<GraphNode['type'], string>> = {
   concept: 'ellipse',
   method: 'round-rectangle',
   software: 'round-hexagon',
+  material: 'cut-rectangle',
 };
 
 // Progress is written out in the node label so that it never depends on color
@@ -193,6 +194,7 @@ export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode,
         <li>Oval: concept</li>
         <li>Rectangle: method</li>
         <li>Hexagon: software</li>
+        <li>Cut corners: material or system</li>
         <li>Tinted: has a lesson</li>
         <li>Dashed outline: no lesson yet</li>
         <li>Progress is written under the title</li>

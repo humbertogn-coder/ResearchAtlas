@@ -1,7 +1,8 @@
 # Architecture
 
-Status: describes the code in this repository after the third vertical slice
-(phase 0, Learn, content review and citation checks). Sections marked *planned* describe intent,
+Status: describes the code in this repository after the fourth vertical slice
+(phase 0, Learn, content review, citation checks and authoring of concepts
+and links). Sections marked *planned* describe intent,
 not software. `PROJECT_SPEC.md` is the source of truth for scope.
 
 ## 1. System at a glance
@@ -73,7 +74,7 @@ exist (HTTP 404 for a lesson, zero rows in a list).
 
 | Workspace role | Reads |
 |---|---|
-| owner, admin, pi, member | Records shared with the workspace, plus projects they belong to. The PI, and members designated as reviewers, can record content reviews |
+| owner, admin, pi, member | Records shared with the workspace, plus projects they belong to. The PI, and members designated as reviewers or curators, can review content and edit the concept map |
 | guest | Only records explicitly shared with guests |
 
 Project roles (lead, editor, reviewer, viewer) decide access to restricted
@@ -95,9 +96,9 @@ Implemented tables:
 | Domain | Tables |
 |---|---|
 | Identity | `auth.users` (local shim), `profiles`, `workspaces`, `workspace_memberships`, `projects`, `project_memberships` |
-| Science | `entities`, `relationships`, `review_decisions`, `reference_checks` (with the view `reference_check_state`) |
+| Science | `entities`, `entity_versions`, `relationships`, `review_decisions`, `reference_checks` (with the view `reference_check_state`) |
 | Training | `lessons`, `lesson_versions`, `learning_paths`, `path_steps`, `lesson_progress` |
-| Operations | `audit_events` (sign-in, content review and citation check events) |
+| Operations | `audit_events` (sign-in, review, citation check and authoring events) |
 
 ### Conventions
 
@@ -133,6 +134,16 @@ audit event. Application users have no `UPDATE` on content tables. A lesson
 review is tied to the lesson version, and it does not verify the lesson's
 citations, which keep their own state (ADR 0007).
 
+### Authoring concepts and links
+
+Curators (the PI, or members designated with `can_curate`) create, edit and
+delete concepts and create and delete links, through five SQL functions that
+are the only write paths. An edit increments `entities.version`, stores an
+immutable snapshot in `entity_versions`, must name the version it was based on,
+and returns the record to draft. A link needs a stated reason, and a `requires`
+link that would close a prerequisite loop is refused. A concept cannot be
+deleted while a lesson teaches it or while it is reviewed (ADR 0009).
+
 ### Citation checks
 
 Whether a citation was compared with its source is not part of the lesson. A
@@ -164,6 +175,8 @@ deliberate product decision (see `docs/policies/privacy-and-fair-use.md`).
 - **Review.** A review queue for reviewers (`/learn/review`), a review panel
   and history on each lesson, and the reviewer and time shown wherever a
   record's status appears. Times are printed in UTC and labelled as such.
+- **Authoring.** Curators add a concept from Learn and edit it, its links and
+  its history on the concept's own page (`/learn/concepts/{id}`).
 - **Citations.** Each reference of a lesson shows whether it was confirmed
   against its source, by whom and when, or that a problem was reported.
   Reviewers record this next to the reference.

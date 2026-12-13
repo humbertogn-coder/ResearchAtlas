@@ -14,6 +14,8 @@ export interface Membership {
   role: WorkspaceRole;
   /** May record content reviews here. A hint for the UI; the database decides. */
   canReview: boolean;
+  /** May create and edit concepts and links here. A hint for the UI; the database decides. */
+  canCurate: boolean;
 }
 
 export interface RequestContext {
@@ -38,9 +40,11 @@ async function loadIdentity(db: Db, userId: string) {
     is_demo: boolean;
     role: WorkspaceRole;
     can_review: boolean;
+    can_curate: boolean;
   }>(
     `select m.workspace_id, w.slug, w.name, w.discipline, w.is_demo, m.role,
-            (m.role <> 'guest' and (m.role = 'pi' or m.can_review)) as can_review
+            (m.role <> 'guest' and (m.role = 'pi' or m.can_review)) as can_review,
+            (m.role <> 'guest' and (m.role = 'pi' or m.can_curate)) as can_curate
      from public.workspace_memberships m
      join public.workspaces w on w.id = m.workspace_id
      where m.user_id = $1 and m.status = 'active'
@@ -72,6 +76,7 @@ export const getContext = cache(async (): Promise<RequestContext | null> => {
     isDemo: m.is_demo,
     role: m.role,
     canReview: m.can_review,
+    canCurate: m.can_curate,
   }));
   const preferred = await rememberedWorkspace();
   const active = list.find((m) => m.workspaceId === preferred) ?? list[0] ?? null;

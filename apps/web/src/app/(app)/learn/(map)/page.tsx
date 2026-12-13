@@ -142,9 +142,16 @@ export default async function LearnPage({
       })}
 
       <section className="mt-10" aria-labelledby="map-heading">
-        <h2 id="map-heading" className="text-lg font-semibold">
-          Concept map
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="map-heading" className="text-lg font-semibold">
+            Concept map
+          </h2>
+          {workspace.canCurate ? (
+            <Link href="/learn/concepts/new" className="btn">
+              Add a concept
+            </Link>
+          ) : null}
+        </div>
         {data.focusMissing ? (
           <p role="status" className="mt-2 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
             That concept is not available in this workspace. Showing the default view instead.
@@ -157,6 +164,7 @@ export default async function LearnPage({
             lessonProgress={lessonProgress}
             view={view}
             reach={data.reach}
+            canCurate={workspace.canCurate}
           />
         </div>
       </section>

@@ -22,7 +22,9 @@ form of this page.
 | Confirm a citation or report a problem with it | if designated | if designated | yes | if designated | never |
 | See the state of a lesson's citations, including reported problems | yes | yes | yes | yes | on shared lessons |
 | See who reviewed a record, and the review history | yes | yes | yes | yes | status and time only |
-| Create or edit concepts, lessons, memberships | not in this release | | | | |
+| Create, edit or delete concepts and links | if designated curator | if designated curator | yes | if designated curator | never |
+| See the edit history of a concept | yes | yes | yes | yes | no |
+| Create or edit lessons, memberships | not in this release | | | | |
 
 Notes:
 
@@ -30,6 +32,8 @@ Notes:
   projects or personal drafts. There is no break-glass mechanism; if one is
   ever added it must be explicit and audited.
 - A suspended membership grants nothing, effective on the next request.
+- Curating (writing concepts and links, `can_curate`) and reviewing
+  (`can_review`) are separate designations. The PI holds both by role.
 - Reviewing is a scientific responsibility. The PI reviews by role; anyone else
   needs the per-workspace reviewer designation (`can_review`), which has no
   screen yet. A reviewer can only review records they can read, so a restricted

@@ -12,7 +12,7 @@ import {
 import type { Db } from '../db';
 
 /** Entity types shown in the Learn map. */
-export const LEARN_ENTITY_TYPES: EntityType[] = ['concept', 'method', 'software'];
+export const LEARN_ENTITY_TYPES: EntityType[] = ['concept', 'method', 'software', 'material'];
 
 interface NodeRow {
   id: string;

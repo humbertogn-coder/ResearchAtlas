@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the first three vertical slices (identity, workspaces, Learn, content review, citation checks). Written as a
+Scope: the first three vertical slices (identity, workspaces, Learn, content review, citation checks, authoring of concepts and links). Written as a
 working document: each later module extends it before it is built. This is a
 design-level analysis by the project itself, not an independent security review.
 
@@ -52,6 +52,10 @@ that they exist, and are tested, before real data does.
 | Rewriting review history | `review_decisions` is append-only; updates are refused for every role | `tests/db/review.test.ts` |
 | A lesson vouching for its own citations | The lesson body cannot carry a "checked" flag; checks exist only as reviewer-written records | `packages/domain` schema tests, `tests/db/reference-checks.test.ts` |
 | Falsified or rewritten citation checks | One write path (`app.check_reference`); append-only history; checker taken from the session; the citation must exist in the lesson's current version | `tests/db/reference-checks.test.ts`, `tests/api/reference-checks.test.ts` |
+| Unauthorized or malformed content changes | Five checked functions are the only write paths; curator right verified in the database; every field validated there as well as in the API | `tests/db/authoring.test.ts`, `tests/api/authoring.test.ts` |
+| Lost updates between two editors | An edit must name the version it was based on | `tests/db/authoring.test.ts` "stale version" |
+| A review that outlives an edit | Editing returns the record to draft | `tests/db/authoring.test.ts`, `tests/e2e/authoring.spec.ts` |
+| Silent removal of content | Deletion is audited with a snapshot and refused for reviewed or taught concepts | `tests/db/authoring.test.ts` |
 | Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
 | Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
 | Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
@@ -75,7 +79,8 @@ that they exist, and are tested, before real data does.
 | No Content-Security-Policy | Less defense in depth against script injection | Nonce-based CSP once the widget and chart libraries are checked against it |
 | No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |
 | Audit log has no viewer | Sign-in and review events are recorded, but owners and admins have no screen to read them | Settings module (phase 3) |
-| Reviewer designation has no screen | `can_review` is set in the database by an administrator | Settings module (phase 3) |
+| Reviewer and curator designation has no screen | `can_review` and `can_curate` are set in the database by an administrator | Settings module (phase 3) |
+| Deleted concepts are not recoverable in the app | Only the audit event keeps what was removed | Retention rules and soft delete (phase 3) |
 | Self-review is possible | A reviewer can approve their own record or confirm their own citation; the history marks it | Optional two-person rule as workspace policy |
 | "Confirmed" is a human claim | The software records that a reviewer says a citation matches its source; it cannot verify it | Attribution in the history now; metadata cross-checks with the History pipeline (phase 2) |
 | Security-definer helper functions | A mistake in one would bypass row-level security | Kept few and small; each only answers a question about the caller; covered by tests |

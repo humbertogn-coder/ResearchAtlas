@@ -10,7 +10,7 @@ the previous one.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Scope, ADRs, threat model, repository, synthetic fixtures, auth and row-level security | Done in sprint 1 |
-| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3) |
+| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3); authoring of concepts and links, expanded teaching content (sprint 4) |
 | 2 | Publication catalog, timeline, extraction pilot | Not started |
 | 3 | Projects, research log, evidence, files, team view, settings | Not started |
 | 4 | Compute monitor, parsers, estimates | Not started |
@@ -29,7 +29,7 @@ Delivered:
 - Home and Learn: learning path, concept map with list alternative, lesson
   pages, saved personal progress, search, two interactive widgets.
 - Fifteen concept nodes and four lessons in the pilot-style workspace; a fifth
-  lesson in the second workspace.
+  lesson in the second workspace (expanded in sprint 4).
 - Negative authorization tests at database, API and browser level.
 
 ### Sprint 1 acceptance checklist (spec section 13)
@@ -81,7 +81,7 @@ Assumptions made in sprint 2 (ADR 0007):
 3. Guests see that a record is reviewed and when, not by whom.
 4. Reviewing a lesson does not verify its citations.
 
-## Sprint 3 (this delivery)
+## Sprint 3
 
 Goal: make the state of every citation explicit and attributable.
 
@@ -104,29 +104,57 @@ Assumptions made in sprint 3 (ADR 0008):
 2. Citation checks and lesson review are independent; neither blocks the other.
 3. A check belongs to one lesson version.
 
+## Sprint 4 (this delivery)
+
+Goal: let a group maintain its own concept map, and widen the demo teaching
+content to the simulation methods of the pilot ontology.
+
+Delivered:
+
+- Authoring: curators create, edit and delete concepts and create and delete
+  links, through checked database functions; version history, optimistic
+  concurrency, review reset on edit, prerequisite-loop detection, audit events.
+- Concept pages with an edit form, a link editor and the edit history.
+- Teaching content: 44 concepts (from 15), 69 links, 11 lessons (from 4) and a
+  second learning path, "Simulation methods for battery materials". New
+  lessons: electrode potentials and the Nernst equation, Butler–Volmer
+  kinetics, nudged elastic band, ab initio molecular dynamics, diffusion from
+  mean squared displacement, machine-learned potentials, and a continuum
+  diffusion solver. Each has a tested Python example.
+- "Material or system" as a fourth kind of map node.
+- Seed counts used by tests live in one file and are checked against the
+  database.
+
+Assumptions made in sprint 4 (ADR 0009):
+
+1. Curating and reviewing are separate rights; the PI holds both.
+2. A link cannot be edited, only removed and added again.
+3. The new content follows the ontology in the specification, not any real
+   group's publications. Topic summaries are deliberately general.
+
 ## Remaining phase 1 work
 
 Exit gate: 10 to 15 **reviewed** nodes, two interactive examples, real CRUD,
 cross-tenant tests pass.
 
-The software for reviewing content and checking citations now exists. Meeting
-the gate still needs a subject expert to read the demo concepts and lessons,
-look up the fifteen citations, and record real reviews and checks; anything
-recorded by demo accounts does not count.
+Concepts and links now have real create, read, update and delete. Meeting the
+gate still needs a subject expert to read the demo content, look up the thirty
+citations and record real reviews and checks; anything recorded by demo
+accounts does not count. The new lessons were written without web access and
+need that review most.
 
-1. **Authoring concepts and links** (next smallest slice). Let a reviewer or
-   designated curator create and edit concepts and the links between them in
-   the app, with optimistic concurrency and an audit trail. An edit returns the
-   record to draft. This is the "real CRUD" of the exit gate, started on the
-   simplest records.
-2. Authoring lessons: new immutable versions; a new version starts unreviewed
-   and with unchecked citations.
-3. A screen to designate reviewers and curators (part of Settings).
-4. Learning path enrollment and a per-learner "next steps" list.
-5. Math rendering in lessons (KaTeX) and syntax highlighting, if reviewers ask
+1. **Authoring lessons** (next smallest slice). Edit a lesson in the app and
+   publish it as a new immutable version, which starts unreviewed and with
+   unchecked citations. Decide then whether checks carry over for citations
+   whose text did not change.
+2. A screen to designate reviewers and curators (part of Settings).
+3. Editing learning paths.
+4. Math rendering in lessons (KaTeX) and syntax highlighting, if reviewers ask
    for it.
-6. Performance baseline for graph queries on 10k synthetic nodes and edges.
-7. Verify the Windows and WSL2 setup paths on a real machine, and the first
+5. A less dense full-map view (the whole map of 44 nodes is hard to read; the
+   neighborhood view is the intended one), and a performance baseline for
+   graph queries on 10k synthetic nodes and edges.
+6. Verify the Windows and WSL2 setup paths on a real machine, and the first
    GitHub Actions run.
 
 ## Phase 2 preview: History

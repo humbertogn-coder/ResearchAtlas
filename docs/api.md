@@ -39,6 +39,12 @@ An OpenAPI document is not generated yet.
 | `GET /lessons/{id}/reference-checks` | History of citation checks of a lesson, newest first | Readable by whoever can read the lesson; checker names are null for guests |
 | `POST /lessons/{id}/reference-checks` | Record a check of one citation | Body `{ referenceId, outcome, note? }` with `outcome` `confirmed`, `problem` (note required) or `withdrawn`. 403 if not a reviewer, 404 if the lesson is not readable or has no such citation, 409 if the citation is already in that state |
 | `GET /learning-paths` | Paths and their steps with own progress | Steps the caller cannot read are omitted |
+| `POST /concepts` | Create a draft concept | Body `{ type, title, summary?, tags?, access? }`. 201 with id, slug and version. 403 unless the caller is a curator |
+| `GET /concepts/{id}` | One concept with its links, lessons and edit history | History is empty for guests |
+| `PUT /concepts/{id}` | Save a new version | Same body plus `expectedVersion` and optional `changeNote`. 409 if the version is stale. Returns the record to draft |
+| `DELETE /concepts/{id}` | Delete a concept with its links | 409 while a lesson teaches it or while it is reviewed |
+| `POST /links` | Create a draft link | Body `{ sourceId, targetId, type, rationale, access? }` with `type` `requires`, `uses` or `related_to`. 409 for a duplicate, 400 for a prerequisite loop |
+| `DELETE /links/{id}` | Remove a link | |
 | `GET /reviews/queue` | Reviewer's work list and counts for the active workspace | 403 unless the caller is a reviewer |
 | `POST /reviews` | Record a review decision | Body `{ targetType, targetId, decision, note? }` with `targetType` `entity`, `relationship` or `lesson` and `decision` `approved` or `reopened`. 403 if not a reviewer, 404 if the record is not readable, 409 if the decision does not fit the current status |
 | `GET /reviews` | Review history of one record | Query `targetType`, `targetId`. Empty for guests |

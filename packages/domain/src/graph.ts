@@ -41,6 +41,7 @@ export const entityTypeLabels: Partial<Record<EntityType, string>> = {
   concept: 'Concept',
   method: 'Method',
   software: 'Software and tools',
+  material: 'Material or system',
 };
 
 export const graphNodeSchema = z.object({
@@ -237,4 +238,26 @@ export function layoutByPrerequisites(
     for (const id of columns.get(level)!) positions.set(id, { x: level * spacing.column, y: y.get(id) ?? 0, level });
   }
   return positions;
+}
+
+/** Entity types that curators can create and that the Learn map shows. */
+export const learnEntityTypes = ['concept', 'method', 'software', 'material'] as const;
+export type LearnEntityType = (typeof learnEntityTypes)[number];
+
+/** Link types that curators can create between concepts. */
+export const learnRelationTypes = ['requires', 'uses', 'related_to'] as const;
+export type LearnRelationType = (typeof learnRelationTypes)[number];
+
+const TAG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
+ * Turn what a person typed ("Kinetics, Machine learning") into topic tags
+ * ("kinetics", "machine-learning"): lowercase, hyphenated, without duplicates.
+ */
+export function parseTags(text: string): string[] {
+  const tags = text
+    .split(',')
+    .map((part) => part.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/g, ''))
+    .filter((tag) => TAG.test(tag));
+  return [...new Set(tags)];
 }

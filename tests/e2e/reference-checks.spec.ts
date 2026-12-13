@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { demo } from '../support/env';
+import { seed } from '../support/seed-facts';
 import { clearReferenceChecks, signIn } from './helpers';
 
 test.describe('citation checks', () => {
@@ -56,7 +57,7 @@ test.describe('citation checks', () => {
     await studentPage.getByTestId('citation-history').getByText(/Citation check history/).click();
     await expect(studentPage.getByTestId('citation-history')).toContainText('Citation 2: problem reported by Dr. Alex Rivera (demo PI), version 1');
     await studentPage.goto('/learn');
-    await expect(studentPage.getByTestId('review-summary')).toContainText('Citations confirmed against their source: 1 of 15.');
+    await expect(studentPage.getByTestId('review-summary')).toContainText(`Citations confirmed against their source: 1 of ${seed.north.citations}.`);
     await other.close();
 
     // The PI clears the problem report; the citation is unchecked again.
@@ -66,7 +67,7 @@ test.describe('citation checks', () => {
     await expect(second.getByRole('button', { name: 'Confirm citation 2' })).toBeVisible();
 
     await page.goto('/learn/review');
-    await expect(page.getByTestId('review-count-citations')).toHaveText('Citations confirmed against their source: 1 of 15.');
+    await expect(page.getByTestId('review-count-citations')).toHaveText(`Citations confirmed against their source: 1 of ${seed.north.citations}.`);
     await expect(page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'DFT basics', exact: true }) })).toContainText(
       'Citations: 1 of 4 confirmed',
     );

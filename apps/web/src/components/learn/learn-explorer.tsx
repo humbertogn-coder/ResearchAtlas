@@ -29,6 +29,8 @@ interface LearnExplorerProps {
   lessonProgress: Record<string, ProgressStatus>;
   view: View;
   reach: Reach;
+  /** Show the curator entry points. The server decides what a curator may do. */
+  canCurate: boolean;
 }
 
 function nodeProgress(node: GraphNode, lessonProgress: Record<string, ProgressStatus>): ProgressStatus | 'no_lesson' {
@@ -39,7 +41,7 @@ function nodeProgress(node: GraphNode, lessonProgress: Record<string, ProgressSt
   return 'not_started';
 }
 
-export function LearnExplorer({ graph, concepts, lessonProgress, view, reach }: LearnExplorerProps) {
+export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, canCurate }: LearnExplorerProps) {
   const router = useRouter();
   const [types, setTypes] = useState<EntityType[]>([]);
   const [tag, setTag] = useState('');
@@ -290,6 +292,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach }: 
               graph={filtered}
               isFocus={selected.id === graph.focus && reach !== 'all'}
               lessonProgress={lessonProgress}
+              canCurate={canCurate}
               headingRef={detailRef}
               onSelect={setSelectedId}
               onCenter={() => navigate({ focus: selected.id, reach: reach === 'all' ? '2' : reach })}
@@ -312,13 +315,14 @@ interface ConceptDetailProps {
   graph: Pick<GraphNeighborhood, 'nodes' | 'edges'>;
   isFocus: boolean;
   lessonProgress: Record<string, ProgressStatus>;
+  canCurate: boolean;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onSelect: (id: string) => void;
   onCenter: () => void;
   onClose: () => void;
 }
 
-function ConceptDetail({ node, graph, isFocus, lessonProgress, headingRef, onSelect, onCenter, onClose }: ConceptDetailProps) {
+function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headingRef, onSelect, onCenter, onClose }: ConceptDetailProps) {
   const requires = prerequisitesOf(node.id, graph);
   const leadsTo = unlockedBy(node.id, graph);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -412,6 +416,9 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, headingRef, onSel
           Center the map here
         </button>
       )}
+      <Link href={`/learn/concepts/${node.id}`} className="link mt-3 block text-sm">
+        {canCurate ? 'Edit concept and links' : 'Open concept page'}
+      </Link>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { demo } from '../support/env';
+import { northReviewable, seed } from '../support/seed-facts';
 import { signIn } from './helpers';
 
 /** Reopen everything the demo PI has reviewed, through the API, so tests start and end with draft content. */
@@ -31,15 +32,15 @@ test.describe('content review', () => {
   test('lets the PI review a lesson from the queue, and readers see who reviewed it', async ({ page, browser }) => {
     await page.goto('/');
     const needed = page.getByTestId('reviews-needed');
-    await expect(needed).toContainText('36 records are waiting for review');
+    await expect(needed).toContainText(`${northReviewable} records are waiting for review`);
     await needed.getByRole('link', { name: 'Open the review queue' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Review queue' })).toBeVisible();
-    await expect(page.getByTestId('review-count-lessons')).toHaveText('0 of 4 reviewed');
+    await expect(page.getByTestId('review-count-lessons')).toHaveText(`0 of ${seed.north.lessons} reviewed`);
 
     await page.getByRole('button', { name: 'Mark as reviewed: Arrhenius rates' }).click();
     await page.getByLabel('Note for the review history (optional)').fill('Worked example recomputed.');
     await page.getByRole('button', { name: 'Confirm review' }).click();
-    await expect(page.getByTestId('review-count-lessons')).toHaveText('1 of 4 reviewed');
+    await expect(page.getByTestId('review-count-lessons')).toHaveText(`1 of ${seed.north.lessons} reviewed`);
     const row = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Arrhenius rates', exact: true }) });
     await expect(row).toContainText('Reviewed by Dr. Alex Rivera (demo PI)');
     await expect(row.getByRole('button', { name: 'Reopen review: Arrhenius rates' })).toBeVisible();
@@ -60,7 +61,7 @@ test.describe('content review', () => {
     await expect(studentPage.getByText('Not yet checked against the source.').first()).toBeVisible();
 
     await studentPage.goto('/learn');
-    await expect(studentPage.getByTestId('review-summary')).toContainText('1 of 4 lessons');
+    await expect(studentPage.getByTestId('review-summary')).toContainText(`1 of ${seed.north.lessons} lessons`);
     await expect(studentPage.getByRole('link', { name: 'Open the review queue' })).toHaveCount(0);
     await studentPage.goto('/learn/review');
     await expect(studentPage.getByText('Only reviewers can use this page')).toBeVisible();
@@ -90,7 +91,7 @@ test.describe('content review', () => {
     await page.goto('/learn/review');
     await page.getByRole('button', { name: 'Mark as reviewed: Chemical kinetics' }).click();
     await page.getByRole('button', { name: 'Confirm review' }).click();
-    await expect(page.getByTestId('review-count-concepts')).toHaveText('1 of 15 reviewed');
+    await expect(page.getByTestId('review-count-concepts')).toHaveText(`1 of ${seed.north.concepts} reviewed`);
 
     await page.goto('/learn?reach=all&view=list');
     await page.getByRole('table', { name: /Concepts in this neighborhood/ }).getByRole('button', { name: 'Chemical kinetics' }).click();
@@ -110,7 +111,7 @@ test.describe('content review', () => {
     await page.getByRole('button', { name: 'Mark as reviewed: DFT basics' }).click();
     await check('review queue with an open form');
     await page.getByRole('button', { name: 'Confirm review' }).click();
-    await expect(page.getByTestId('review-count-lessons')).toHaveText('1 of 4 reviewed');
+    await expect(page.getByTestId('review-count-lessons')).toHaveText(`1 of ${seed.north.lessons} reviewed`);
     await page.goto('/learn/lessons/dft-basics');
     await check('reviewed lesson');
   });

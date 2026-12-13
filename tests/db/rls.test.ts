@@ -14,6 +14,7 @@ import {
   resetRole,
   type Fixtures,
 } from './helpers';
+import { seed } from '../support/seed-facts';
 
 /**
  * Authorization tests against a real PostgreSQL database with the migrations
@@ -37,6 +38,7 @@ const CONTENT_TABLES = [
   'lesson_progress',
   'review_decisions',
   'reference_checks',
+  'entity_versions',
 ];
 
 let admin: pg.Client;
@@ -131,7 +133,7 @@ describe('default deny', () => {
       expect(rows.map((r) => r.id)).toEqual([f.workspaces.north]);
       expect(await count(app, 'select 1 from public.entities where workspace_id = $1', [f.workspaces.harbor])).toBe(0);
       expect(await count(app, 'select 1 from public.lessons where id = $1', [f.lessons.harborMd])).toBe(0);
-      expect(await count(app, 'select 1 from public.entities where workspace_id = $1', [f.workspaces.north])).toBe(15);
+      expect(await count(app, 'select 1 from public.entities where workspace_id = $1', [f.workspaces.north])).toBe(seed.north.concepts);
     });
   });
 
@@ -193,7 +195,7 @@ describe('workspace isolation', () => {
       await become(admin, f.users.harborPi);
       expect(await count(admin, 'select 1 from public.entities where workspace_id = $1', [f.workspaces.north])).toBe(0);
       expect(await count(admin, 'select 1 from public.lessons where workspace_id = $1', [f.workspaces.north])).toBe(0);
-      expect(await count(admin, 'select 1 from public.entities')).toBe(6);
+      expect(await count(admin, 'select 1 from public.entities')).toBe(seed.harbor.concepts);
     });
   });
 
@@ -227,7 +229,7 @@ describe('roles inside a workspace', () => {
       await become(admin, f.users.visitor);
       const north = [f.workspaces.north];
       expect(await count(admin, "select 1 from public.entities where workspace_id = $1 and access <> 'guest_shared'", north)).toBe(0);
-      expect(await count(admin, 'select 1 from public.entities where workspace_id = $1', north)).toBe(3);
+      expect(await count(admin, 'select 1 from public.entities where workspace_id = $1', north)).toBe(seed.north.guestSharedConcepts);
       expect(await count(admin, 'select 1 from public.relationships where workspace_id = $1', north)).toBe(1);
       const lessons = await admin.query<{ id: string }>('select id from public.lessons where workspace_id = $1', north);
       expect(lessons.rows.map((r) => r.id)).toEqual([f.lessons.northGuestShared]);
@@ -550,21 +552,44 @@ describe('seeded demo data', () => {
     const { rows } = await admin.query<{ body: unknown; slug: string }>(
       'select v.body, l.slug from public.lesson_versions v join public.lessons l on l.id = v.lesson_id',
     );
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(seed.north.lessons + seed.harbor.lessons);
     for (const row of rows) {
       const body = lessonBodySchema.parse(row.body);
       expect(body.references.length, row.slug).toBeGreaterThan(0);
       expect(body.code, row.slug).not.toContain('{{example:');
     }
     // The seed never inserts a citation check: only a reviewer can record one.
-    const seed = readFileSync(join(process.cwd(), 'scripts', 'db.mjs'), 'utf8');
-    expect(seed).not.toMatch(/reference_checks|check_reference/);
+    const seedScript = readFileSync(join(process.cwd(), 'scripts', 'db.mjs'), 'utf8');
+    expect(seedScript).not.toMatch(/reference_checks|check_reference/);
   });
 
-  it('meets the sprint target of 10 to 15 learning nodes in the pilot workspace', async () => {
-    const nodes = await count(admin, 'select 1 from public.entities where workspace_id = $1', [f.workspaces.north]);
-    expect(nodes).toBeGreaterThanOrEqual(10);
-    expect(nodes).toBeLessThanOrEqual(15);
-    expect(await count(admin, 'select 1 from public.lessons where workspace_id = $1', [f.workspaces.north])).toBeGreaterThanOrEqual(3);
+  it('matches the seed facts that the API and end-to-end tests rely on', async () => {
+    const north = [f.workspaces.north];
+    expect(await count(admin, 'select 1 from public.entities where workspace_id = $1', north)).toBe(seed.north.concepts);
+    expect(await count(admin, 'select 1 from public.relationships where workspace_id = $1', north)).toBe(seed.north.links);
+    expect(await count(admin, 'select 1 from public.lessons where workspace_id = $1', north)).toBe(seed.north.lessons);
+    const citations = await admin.query<{ n: string }>(
+      `select coalesce(sum(jsonb_array_length(v.body -> 'references')), 0) as n
+       from public.lessons l join public.lesson_versions v on v.lesson_id = l.id and v.version = l.current_version
+       where l.workspace_id = $1`,
+      north,
+    );
+    expect(Number(citations.rows[0]!.n)).toBe(seed.north.citations);
+    expect(await count(admin, "select 1 from public.entities where workspace_id = $1 and 'kinetics' = any(tags)", north)).toBe(seed.north.kineticsConcepts);
+    expect(await count(admin, 'select 1 from public.lessons where workspace_id = $1', [f.workspaces.harbor])).toBe(seed.harbor.lessons);
+  });
+
+  it('seeds an acyclic prerequisite graph', async () => {
+    const { rows } = await admin.query<{ cycles: string }>(
+      `with recursive walk (start, node, depth) as (
+         select source_id, target_id, 1 from public.relationships where type = 'requires'
+         union all
+         select w.start, r.target_id, w.depth + 1
+         from walk w join public.relationships r on r.source_id = w.node and r.type = 'requires'
+         where w.depth < 60 and w.node <> w.start
+       )
+       select count(*) as cycles from walk where node = start`,
+    );
+    expect(Number(rows[0]!.cycles)).toBe(0);
   });
 });

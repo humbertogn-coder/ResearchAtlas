@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { demo } from '../support/env';
+import { seed } from '../support/seed-facts';
 import { clearProgress, signIn, trackErrors } from './helpers';
 
 test.describe('signing in', () => {
@@ -116,14 +117,14 @@ test.describe('learning', () => {
 
   test('offers the concept map as a keyboard-operable list', async ({ page }) => {
     await page.goto('/learn?reach=all');
-    await expect(page.getByRole('img', { name: /Concept map with 15 concepts/ })).toBeVisible();
+    await expect(page.getByRole('img', { name: new RegExp(`Concept map with ${seed.north.concepts} concepts`) })).toBeVisible();
 
     // Switch to the list with the keyboard only.
     await page.getByRole('button', { name: 'List', exact: true }).focus();
     await page.keyboard.press('Enter');
     const table = page.getByRole('table', { name: /Concepts in this neighborhood/ });
     await expect(table).toBeVisible();
-    await expect(table.getByRole('row')).toHaveCount(16);
+    await expect(table.getByRole('row')).toHaveCount(seed.north.concepts + 1);
 
     // Open a concept from the list; focus moves to its details.
     await table.getByRole('button', { name: 'Density functional theory (DFT)' }).focus();
@@ -146,14 +147,14 @@ test.describe('learning', () => {
     await page.goto('/learn?reach=all&view=list');
     const table = page.getByRole('table', { name: /Concepts in this neighborhood/ });
     await page.getByLabel('Topic').selectOption('kinetics');
-    await expect(table.getByRole('row')).toHaveCount(5);
+    await expect(table.getByRole('row')).toHaveCount(seed.north.kineticsConcepts + 1);
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(table.getByRole('row')).toHaveCount(16);
+    await expect(table.getByRole('row')).toHaveCount(seed.north.concepts + 1);
 
     await page.getByLabel('Centered on').selectOption({ label: 'Kinetic Monte Carlo (kMC)' });
     await expect(page).toHaveURL(/focus=/);
     await page.getByRole('button', { name: '1 link away' }).click();
-    await expect(table.getByRole('row')).toHaveCount(5);
+    await expect(table.getByRole('row')).toHaveCount(seed.north.kmcNeighborhood.length + 1);
     await expect(table).toContainText('map center');
   });
 
@@ -240,7 +241,7 @@ test.describe('workspace isolation', () => {
     await expect(page.getByText('No projects are visible to you in this workspace')).toBeVisible();
 
     await page.goto('/learn?reach=all&view=list');
-    await expect(page.getByRole('table', { name: /Concepts in this neighborhood/ }).getByRole('row')).toHaveCount(4);
+    await expect(page.getByRole('table', { name: /Concepts in this neighborhood/ }).getByRole('row')).toHaveCount(seed.north.guestSharedConcepts + 1);
     await expect(page.getByText('0 of 1 completed')).toBeVisible();
     await expect(page.getByRole('link', { name: 'DFT basics' })).toHaveCount(0);
     expect((await page.goto('/learn/lessons/dft-basics'))?.status()).toBe(404);

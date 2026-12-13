@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   UNCHECKED_REFERENCE,
+  conceptInputSchema,
+  conceptUpdateSchema,
+  linkInputSchema,
+  parseTags,
   availableReferenceOutcomes,
   availableReviewDecision,
   canReviewContent,
@@ -110,6 +114,45 @@ describe('review rules', () => {
     expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: id, decision: 'rejected' }).success).toBe(false);
     expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: 'x', decision: 'approved' }).success).toBe(false);
     expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: id, decision: 'approved', note: 'x'.repeat(2001) }).success).toBe(false);
+  });
+});
+
+describe('authoring input', () => {
+  const id = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
+  const other = '4a3c9d2f-6e5b-4f7a-8b8c-2d3e4f5a6b7c';
+
+  it('turns typed topics into tags', () => {
+    expect(parseTags('Kinetics,  Machine learning , kinetics, ,--, Électrolytes')).toEqual(['kinetics', 'machine-learning', 'lectrolytes']);
+    expect(parseTags('')).toEqual([]);
+    expect(parseTags('x'.repeat(60))).toEqual(['x'.repeat(40)]);
+  });
+
+  it('validates a concept', () => {
+    expect(conceptInputSchema.parse({ type: 'method', title: '  Umbrella sampling ' })).toEqual({
+      type: 'method',
+      title: 'Umbrella sampling',
+      summary: '',
+      tags: [],
+      access: 'workspace',
+    });
+    expect(conceptInputSchema.safeParse({ type: 'publication', title: 'x' }).success).toBe(false);
+    expect(conceptInputSchema.safeParse({ type: 'concept', title: '   ' }).success).toBe(false);
+    expect(conceptInputSchema.safeParse({ type: 'concept', title: 'x', access: 'personal' }).success).toBe(false);
+    expect(conceptInputSchema.safeParse({ type: 'concept', title: 'x', tags: ['Not A Tag'] }).success).toBe(false);
+    expect(conceptInputSchema.safeParse({ type: 'concept', title: 'x', tags: Array(9).fill('a') }).success).toBe(false);
+  });
+
+  it('requires the base version for an edit', () => {
+    expect(conceptUpdateSchema.safeParse({ type: 'concept', title: 'x' }).success).toBe(false);
+    expect(conceptUpdateSchema.parse({ type: 'concept', title: 'x', expectedVersion: 3 }).changeNote).toBe('');
+  });
+
+  it('validates a link and requires a reason', () => {
+    const link = { sourceId: id, targetId: other, type: 'requires', rationale: ' Needed first. ' };
+    expect(linkInputSchema.parse(link)).toMatchObject({ rationale: 'Needed first.', access: 'workspace' });
+    expect(linkInputSchema.safeParse({ ...link, rationale: ' ' }).success).toBe(false);
+    expect(linkInputSchema.safeParse({ ...link, type: 'cites' }).success).toBe(false);
+    expect(linkInputSchema.safeParse({ ...link, targetId: id }).success).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { reviewDecisionSchema, reviewTargetSchema } from './access';
-import { entityTypeSchema, GRAPH_MAX_DEPTH } from './graph';
+import { accessLevelSchema } from './access';
+import { entityTypeSchema, GRAPH_MAX_DEPTH, learnEntityTypes, learnRelationTypes } from './graph';
 import { progressStatusSchema, referenceCheckOutcomeSchema } from './lesson';
 
 /** Request contracts of /api/v1. Responses are documented in docs/api.md. */
@@ -58,6 +59,36 @@ export const referenceCheckInputSchema = z
     message: 'Describe the problem with the citation.',
   });
 export type ReferenceCheckInput = z.infer<typeof referenceCheckInputSchema>;
+
+const sharedAccessSchema = accessLevelSchema.extract(['workspace', 'guest_shared']);
+
+/** A concept as a curator writes it. The database validates the same rules again. */
+export const conceptInputSchema = z.object({
+  type: z.enum(learnEntityTypes),
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().trim().max(1000).default(''),
+  tags: z.array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/)).max(8).default([]),
+  access: sharedAccessSchema.default('workspace'),
+});
+export type ConceptInput = z.infer<typeof conceptInputSchema>;
+
+export const conceptUpdateSchema = conceptInputSchema.extend({
+  /** The version the edit was based on; a stale value is refused. */
+  expectedVersion: z.number().int().min(1),
+  changeNote: z.string().trim().max(500).default(''),
+});
+export type ConceptUpdate = z.infer<typeof conceptUpdateSchema>;
+
+export const linkInputSchema = z
+  .object({
+    sourceId: z.uuid(),
+    targetId: z.uuid(),
+    type: z.enum(learnRelationTypes),
+    rationale: z.string().trim().min(1).max(500),
+    access: sharedAccessSchema.default('workspace'),
+  })
+  .refine((input) => input.sourceId !== input.targetId, { path: ['targetId'], message: 'A concept cannot be linked to itself.' });
+export type LinkInput = z.infer<typeof linkInputSchema>;
 
 export const apiErrorCodes = [
   'bad_request',

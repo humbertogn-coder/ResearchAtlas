@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { baseUrl, demo } from '../support/env';
+import { seed } from '../support/seed-facts';
 import { ApiClient, signedIn } from './client';
 
 /**
@@ -230,10 +231,12 @@ describe('workspace isolation over HTTP', () => {
     const search = (await student.get('/api/v1/search?q=molecular')).json;
     const titles = search.results.map((r: { title: string }) => r.title);
     expect(titles).toContain('Molecular dynamics (MD)');
+    // Titles that exist only in the other workspace.
     expect(titles).not.toContain('Molecular dynamics: the time step');
     expect(titles).not.toContain('Classical force fields');
     const graph = (await student.get('/api/v1/graph/neighborhood')).json;
-    expect(graph.nodes).toHaveLength(15);
+    expect(graph.nodes).toHaveLength(seed.north.concepts);
+    expect(graph.truncated).toBe(false);
     expect(graph.nodes.map((n: { slug: string }) => n.slug)).not.toContain('force-fields');
   });
 
@@ -262,7 +265,7 @@ describe('roles over HTTP', () => {
   it('gives a guest only guest-shared lessons, concepts and no projects', async () => {
     const lessons = (await visitor.get('/api/v1/lessons')).json.lessons as LessonRow[];
     expect(lessons.map((l) => l.slug)).toEqual(['python-and-linux-first-steps']);
-    expect((await visitor.get('/api/v1/graph/neighborhood')).json.nodes).toHaveLength(3);
+    expect((await visitor.get('/api/v1/graph/neighborhood')).json.nodes).toHaveLength(seed.north.guestSharedConcepts);
     expect((await visitor.get('/api/v1/projects')).json.projects).toEqual([]);
     expect((await visitor.get('/api/v1/search?q=DFT')).json.results).toEqual([]);
   });
@@ -348,12 +351,7 @@ describe('lesson content and progress', () => {
     const all = (await student.get('/api/v1/graph/neighborhood')).json;
     const kmc = all.nodes.find((n: { slug: string }) => n.slug === 'kinetic-monte-carlo');
     const oneHop = (await student.get(`/api/v1/graph/neighborhood?focus=${kmc.id}&depth=1`)).json;
-    expect(oneHop.nodes.map((n: { slug: string }) => n.slug).sort()).toEqual([
-      'arrhenius-rate',
-      'kinetic-monte-carlo',
-      'molecular-dynamics',
-      'python-basics',
-    ]);
+    expect(oneHop.nodes.map((n: { slug: string }) => n.slug).sort()).toEqual([...seed.north.kmcNeighborhood]);
     expect(oneHop.nodes.find((n: { slug: string }) => n.slug === 'kinetic-monte-carlo').distance).toBe(0);
     expect(oneHop.truncated).toBe(false);
     const ids = new Set(oneHop.nodes.map((n: { id: string }) => n.id));
@@ -369,7 +367,7 @@ describe('lesson content and progress', () => {
       expect(response.status, q).toBe(200);
       expect(response.json.results, q).toEqual([]);
     }
-    expect((await student.get('/api/v1/lessons')).json.lessons).toHaveLength(4);
+    expect((await student.get('/api/v1/lessons')).json.lessons).toHaveLength(seed.north.lessons);
   });
 });
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { demo } from '../support/env';
+import { northReviewable, seed } from '../support/seed-facts';
 import { ApiClient, signedIn } from './client';
 
 /**
@@ -113,11 +114,11 @@ describe('reviewing as the PI', () => {
     expect(response.status).toBe(200);
     const { summary, queue } = response.json;
     expect(summary).toEqual({
-      lessons: { reviewed: 0, total: 4 },
-      concepts: { reviewed: 0, total: 15 },
-      links: { reviewed: 0, total: 17 },
-      citations: { confirmed: 0, problems: 0, total: 15 },
-      awaiting: 36,
+      lessons: { reviewed: 0, total: seed.north.lessons },
+      concepts: { reviewed: 0, total: seed.north.concepts },
+      links: { reviewed: 0, total: seed.north.links },
+      citations: { confirmed: 0, problems: 0, total: seed.north.citations },
+      awaiting: northReviewable,
     });
     expect(queue.lessons.map((l: { title: string }) => l.title)).not.toContain('Molecular dynamics: the time step');
     expect(queue.links.every((l: { title: string }) => / (requires|uses|is related to) /.test(l.title))).toBe(true);
@@ -176,13 +177,13 @@ describe('reviewing as the PI', () => {
     expect(after.nodes.find((n: { id: string }) => n.id === concept.id).reviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(after.edges.find((e: { id: string }) => e.id === edge.id).reviewStatus).toBe('reviewed');
     expect((await pi.get('/api/v1/reviews/queue')).json.summary).toMatchObject({
-      concepts: { reviewed: 1, total: 15 },
-      links: { reviewed: 1, total: 17 },
-      awaiting: 34,
+      concepts: { reviewed: 1, total: seed.north.concepts },
+      links: { reviewed: 1, total: seed.north.links },
+      awaiting: northReviewable - 2,
     });
 
     await review(pi, 'entity', concept.id, 'reopened');
     await review(pi, 'relationship', edge.id, 'reopened');
-    expect((await pi.get('/api/v1/reviews/queue')).json.summary.awaiting).toBe(36);
+    expect((await pi.get('/api/v1/reviews/queue')).json.summary.awaiting).toBe(northReviewable);
   });
 });

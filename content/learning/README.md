@@ -1,5 +1,13 @@
 # Learning content
 
+The demo workspace follows the pilot ontology suggested in `PROJECT_SPEC.md`
+(section 5): electronic structure, molecular dynamics, kinetic Monte Carlo,
+machine-learned potentials, continuum models, electrochemistry, and battery
+topics such as electrolytes, interphases, lithium metal and lithium-sulfur. The
+content is general teaching material. It does not describe the work or results
+of any research group, and it was written without consulting any group's
+publications.
+
 Source of the lessons seeded into the demo workspaces.
 
 - `lessons/<slug>.md`: one lesson per file. YAML front matter (title, summary,
