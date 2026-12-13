@@ -24,7 +24,9 @@ form of this page.
 | See who reviewed a record, and the review history | yes | yes | yes | yes | status and time only |
 | Create, edit or delete concepts and links | if designated curator | if designated curator | yes | if designated curator | never |
 | See the edit history of a concept | yes | yes | yes | yes | no |
-| Create or edit lessons, memberships | not in this release | | | | |
+| Create a lesson, publish a new version, delete a lesson | if designated curator | if designated curator | yes | if designated curator | never |
+| See the list of versions of a lesson | yes | yes | yes | yes | on shared lessons |
+| Edit memberships and learning paths | not in this release | | | | |
 
 Notes:
 

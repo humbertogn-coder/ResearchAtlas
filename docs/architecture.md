@@ -1,8 +1,8 @@
 # Architecture
 
-Status: describes the code in this repository after the fourth vertical slice
-(phase 0, Learn, content review, citation checks and authoring of concepts
-and links). Sections marked *planned* describe intent,
+Status: describes the code in this repository after the fifth vertical slice
+(phase 0, Learn, content review, citation checks, and authoring of concepts,
+links and lessons). Sections marked *planned* describe intent,
 not software. `PROJECT_SPEC.md` is the source of truth for scope.
 
 ## 1. System at a glance
@@ -144,6 +144,17 @@ and returns the record to draft. A link needs a stated reason, and a `requires`
 link that would close a prerequisite loop is refused. A concept cannot be
 deleted while a lesson teaches it or while it is reviewed (ADR 0009).
 
+### Authoring lessons
+
+Curators create lessons and publish new versions through
+`app.create_lesson` and `app.publish_lesson_version`. Versions are immutable:
+an edit publishes version n+1, which starts as a draft with unchecked
+citations while earlier versions, their reviews and their citation checks stay
+in the history. The database validates the body and stores only its known
+fields. A lesson keeps its concept and identifier for life. `app.delete_lesson`
+refuses reviewed lessons and lessons that are steps of a learning path
+(ADR 0010).
+
 ### Citation checks
 
 Whether a citation was compared with its source is not part of the lesson. A
@@ -177,6 +188,9 @@ deliberate product decision (see `docs/policies/privacy-and-fair-use.md`).
   record's status appears. Times are printed in UTC and labelled as such.
 - **Authoring.** Curators add a concept from Learn and edit it, its links and
   its history on the concept's own page (`/learn/concepts/{id}`).
+- **Lesson authoring.** A form for a new lesson on a concept's page and an
+  edit form on each lesson (`/learn/lessons/{slug}/edit`); the lesson page
+  lists its versions.
 - **Citations.** Each reference of a lesson shows whether it was confirmed
   against its source, by whom and when, or that a problem was reported.
   Reviewers record this next to the reference.

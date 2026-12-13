@@ -20,7 +20,7 @@ const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(
  * answer. The database is the authority; the messages it raises for invalid
  * input and conflicts are written for people and are passed on.
  */
-async function attempt<T>(db: Db, run: () => Promise<T>): Promise<AuthoringResult<{ value: T }>> {
+export async function attempt<T>(db: Db, run: () => Promise<T>): Promise<AuthoringResult<{ value: T }>> {
   await db.query('savepoint authoring');
   try {
     return { ok: true, value: await run() };
@@ -31,7 +31,7 @@ async function attempt<T>(db: Db, run: () => Promise<T>): Promise<AuthoringResul
       case 'P0002':
         return { ok: false, reason: 'not_found', message: 'Not found.' };
       case '42501':
-        return { ok: false, reason: 'forbidden', message: 'Only curators of this workspace can change concepts and links.' };
+        return { ok: false, reason: 'forbidden', message: 'Only curators of this workspace can change its learning content.' };
       case '22023':
       case 'RA422':
         return { ok: false, reason: 'bad_request', message: sentence(message) };

@@ -10,6 +10,10 @@ import {
   canReviewContent,
   filterGraph,
   lessonBodySchema,
+  lessonInputSchema,
+  lessonUpdateSchema,
+  parseLines,
+  suggestReferenceId,
   loginInputSchema,
   neighborhoodQuerySchema,
   prerequisitesOf,
@@ -213,6 +217,65 @@ describe('lessonBodySchema', () => {
     expect(
       lessonBodySchema.safeParse({ ...valid, references: [{ ...valid.references[0], url: 'javascript:alert(1)' }] }).success,
     ).toBe(false);
+  });
+});
+
+describe('lesson authoring input', () => {
+  const body = {
+    objectives: ['Explain X'],
+    assumptions: [],
+    concept: 'c',
+    theory: 't',
+    code: 'k',
+    example: 'e',
+    references: [{ id: 'ref-1', citation: 'A. Author (2000).', doi: null, url: null }],
+  };
+  const lesson = {
+    conceptId: '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b',
+    title: ' Umbrella sampling in practice ',
+    level: 'intermediate',
+    estimatedMinutes: 20,
+    license: 'CC BY 4.0',
+    body,
+  };
+
+  it('validates a new lesson and fills the defaults', () => {
+    expect(lessonInputSchema.parse(lesson)).toMatchObject({
+      title: 'Umbrella sampling in practice',
+      summary: '',
+      widgetKey: null,
+      access: 'workspace',
+    });
+    expect(lessonInputSchema.safeParse({ ...lesson, level: 'expert' }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, estimatedMinutes: 0 }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, widgetKey: 'unknown-widget' }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, access: 'personal' }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, license: ' ' }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, body: { ...body, theory: '  ' } }).success).toBe(false);
+    expect(lessonInputSchema.safeParse({ ...lesson, body: { ...body, objectives: [] } }).success).toBe(false);
+  });
+
+  it('refuses two references with the same id', () => {
+    const twice = { ...body, references: [body.references[0], body.references[0]] };
+    expect(lessonBodySchema.safeParse(twice).success).toBe(false);
+  });
+
+  it('requires the base version for a new version', () => {
+    const fields = Object.fromEntries(Object.entries(lesson).filter(([key]) => key !== 'conceptId'));
+    expect(lessonUpdateSchema.safeParse(fields).success).toBe(false);
+    expect(lessonUpdateSchema.parse({ ...fields, expectedVersion: 2 }).changeNote).toBe('');
+  });
+
+  it('turns lines into list entries', () => {
+    expect(parseLines('- First\n\n  2. Second  \n* Third\nFourth')).toEqual(['First', 'Second', 'Third', 'Fourth']);
+    expect(parseLines('  \n')).toEqual([]);
+  });
+
+  it('suggests reference ids that do not collide', () => {
+    expect(suggestReferenceId('Kohn, W., & Sham, L. J. (1965). Self-consistent equations.', [])).toBe('kohn-1965');
+    expect(suggestReferenceId('Kohn, W. (1965). Another paper.', ['kohn-1965'])).toBe('kohn-1965-2');
+    expect(suggestReferenceId('The Python Tutorial', [])).toBe('the');
+    expect(suggestReferenceId('', [])).toBe('reference');
   });
 });
 

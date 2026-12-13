@@ -27,18 +27,23 @@ export const lessonReferenceSchema = z.object({
 });
 export type LessonReference = z.infer<typeof lessonReferenceSchema>;
 
-const markdown = z.string().min(1).max(60_000);
+const markdown = z.string().trim().min(1).max(60_000);
 
 /** Structured body stored in lesson_versions.body. */
-export const lessonBodySchema = z.object({
-  objectives: z.array(z.string().min(1).max(400)).min(1).max(12),
-  assumptions: z.array(z.string().min(1).max(400)).max(12),
-  concept: markdown,
-  theory: markdown,
-  code: markdown,
-  example: markdown,
-  references: z.array(lessonReferenceSchema).max(40),
-});
+export const lessonBodySchema = z
+  .object({
+    objectives: z.array(z.string().trim().min(1).max(400)).min(1).max(12),
+    assumptions: z.array(z.string().trim().min(1).max(400)).max(12),
+    concept: markdown,
+    theory: markdown,
+    code: markdown,
+    example: markdown,
+    references: z.array(lessonReferenceSchema).max(40),
+  })
+  .refine((body) => new Set(body.references.map((reference) => reference.id)).size === body.references.length, {
+    path: ['references'],
+    message: 'Each reference needs its own id.',
+  });
 export type LessonBody = z.infer<typeof lessonBodySchema>;
 
 export const lessonSections = [
@@ -124,4 +129,53 @@ export function summarizeReferenceChecks(
     else summary.unchecked += 1;
   }
   return summary;
+}
+
+/** Interactive examples a lesson can embed. Each key is registered in the web app. */
+export const lessonWidgetKeys = ['arrhenius-rate', 'kmc-event-selection'] as const;
+export const lessonWidgetLabels: Record<(typeof lessonWidgetKeys)[number], string> = {
+  'arrhenius-rate': 'Arrhenius rate calculator',
+  'kmc-event-selection': 'kMC event selection, step by step',
+};
+
+const lessonFields = {
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().trim().max(1000).default(''),
+  level: lessonLevelSchema,
+  estimatedMinutes: z.number().int().min(1).max(600),
+  widgetKey: z.enum(lessonWidgetKeys).nullable().default(null),
+  access: z.enum(['workspace', 'guest_shared']).default('workspace'),
+  license: z.string().trim().min(1).max(300),
+  body: lessonBodySchema,
+};
+
+/** A new lesson as a curator writes it. The database validates the same rules again. */
+export const lessonInputSchema = z.object({ conceptId: z.uuid(), ...lessonFields });
+export type LessonInput = z.infer<typeof lessonInputSchema>;
+
+/** A new version of an existing lesson. */
+export const lessonUpdateSchema = z.object({
+  ...lessonFields,
+  /** The version the edit was based on; a stale value is refused. */
+  expectedVersion: z.number().int().min(1),
+  changeNote: z.string().trim().max(500).default(''),
+});
+export type LessonUpdate = z.infer<typeof lessonUpdateSchema>;
+
+/** Turn a textarea with one entry per line into a list, dropping blank lines and list markers. */
+export function parseLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim())
+    .filter(Boolean);
+}
+
+/** A reference id from a citation, e.g. "Kohn, W., & Sham, L. J. (1965). ..." -> "kohn-1965". */
+export function suggestReferenceId(citation: string, taken: readonly string[]): string {
+  const author = (citation.match(/[A-Za-z][A-Za-z'-]+/)?.[0] ?? 'reference').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const year = citation.match(/\b(1[5-9]\d{2}|20\d{2})\b/)?.[0];
+  const base = (year ? `${author}-${year}` : author).slice(0, 70) || 'reference';
+  let id = base.length < 2 ? `ref-${base}` : base;
+  for (let n = 2; taken.includes(id); n += 1) id = `${base}-${n}`;
+  return id;
 }

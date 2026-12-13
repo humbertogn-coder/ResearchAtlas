@@ -102,20 +102,29 @@ export default async function ConceptPage({ params }: { params: Params }) {
         </section>
       )}
 
-      {concept.lessons.length > 0 ? (
+      {concept.lessons.length > 0 || editable ? (
         <section className="mt-8" aria-labelledby="lessons-heading">
           <h2 id="lessons-heading" className="text-lg font-semibold">
             Lessons that teach it
           </h2>
-          <ul className="mt-2 space-y-1">
-            {concept.lessons.map((lesson) => (
-              <li key={lesson.slug}>
-                <Link href={`/learn/lessons/${lesson.slug}`} className="link">
-                  {lesson.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {concept.lessons.length > 0 ? (
+            <ul className="mt-2 space-y-1">
+              {concept.lessons.map((lesson) => (
+                <li key={lesson.slug}>
+                  <Link href={`/learn/lessons/${lesson.slug}`} className="link">
+                    {lesson.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-muted">No lesson teaches this concept yet.</p>
+          )}
+          {editable ? (
+            <Link href={`/learn/concepts/${concept.id}/lessons/new`} className="btn mt-3">
+              Add a lesson for this concept
+            </Link>
+          ) : null}
         </section>
       ) : null}
 

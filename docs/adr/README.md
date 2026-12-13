@@ -14,6 +14,7 @@ is changed by adding a new record that supersedes the old one, not by editing it
 | [0007](0007-content-review.md) | Content review through one controlled write path | Accepted |
 | [0008](0008-citation-checks.md) | Citation checks as their own append-only record | Accepted |
 | [0009](0009-content-authoring.md) | Authoring concepts and links through controlled functions | Accepted |
+| [0010](0010-lesson-authoring.md) | Lesson authoring as immutable versions | Accepted |
 
 ## Template
 

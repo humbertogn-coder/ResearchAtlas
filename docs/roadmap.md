@@ -10,7 +10,7 @@ the previous one.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Scope, ADRs, threat model, repository, synthetic fixtures, auth and row-level security | Done in sprint 1 |
-| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3); authoring of concepts and links, expanded teaching content (sprint 4) |
+| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3); authoring of concepts and links, expanded teaching content (sprint 4); lesson authoring (sprint 5) |
 | 2 | Publication catalog, timeline, extraction pilot | Not started |
 | 3 | Projects, research log, evidence, files, team view, settings | Not started |
 | 4 | Compute monitor, parsers, estimates | Not started |
@@ -104,7 +104,7 @@ Assumptions made in sprint 3 (ADR 0008):
 2. Citation checks and lesson review are independent; neither blocks the other.
 3. A check belongs to one lesson version.
 
-## Sprint 4 (this delivery)
+## Sprint 4
 
 Goal: let a group maintain its own concept map, and widen the demo teaching
 content to the simulation methods of the pilot ontology.
@@ -132,30 +132,51 @@ Assumptions made in sprint 4 (ADR 0009):
 3. The new content follows the ontology in the specification, not any real
    group's publications. Topic summaries are deliberately general.
 
+## Sprint 5 (this delivery)
+
+Goal: let a group write and correct its own lessons.
+
+Delivered:
+
+- `app.create_lesson`, `app.publish_lesson_version`, `app.delete_lesson`:
+  immutable versions, optimistic concurrency, body validated and rebuilt in
+  the database, audit events.
+- A new version starts as a draft with unchecked citations; earlier versions,
+  reviews and checks stay in the history.
+- Lesson form (new lesson from a concept's page, edit from the lesson page),
+  list of versions on the lesson, and a note to learners whose progress was
+  recorded on an earlier version.
+- Negative tests at database, API and browser level, including two editors
+  publishing at the same time.
+
+Assumptions made in sprint 5 (ADR 0010):
+
+1. Any change publishes a new version and resets the review, including a typo.
+2. Citation checks are not carried over to a new version.
+3. A lesson keeps its concept for life.
+
 ## Remaining phase 1 work
 
 Exit gate: 10 to 15 **reviewed** nodes, two interactive examples, real CRUD,
 cross-tenant tests pass.
 
-Concepts and links now have real create, read, update and delete. Meeting the
-gate still needs a subject expert to read the demo content, look up the thirty
-citations and record real reviews and checks; anything recorded by demo
-accounts does not count. The new lessons were written without web access and
-need that review most.
+Concepts, links and lessons now have real create, read, update and delete,
+review and citation checks. What remains for the gate is not software: a
+subject expert must read the demo content, look up the thirty citations and
+record real reviews and checks. Anything recorded by demo accounts does not
+count. **Phase 1 should be reviewed by the maintainer before phase 2 starts.**
 
-1. **Authoring lessons** (next smallest slice). Edit a lesson in the app and
-   publish it as a new immutable version, which starts unreviewed and with
-   unchecked citations. Decide then whether checks carry over for citations
-   whose text did not change.
-2. A screen to designate reviewers and curators (part of Settings).
-3. Editing learning paths.
-4. Math rendering in lessons (KaTeX) and syntax highlighting, if reviewers ask
-   for it.
-5. A less dense full-map view (the whole map of 44 nodes is hard to read; the
-   neighborhood view is the intended one), and a performance baseline for
-   graph queries on 10k synthetic nodes and edges.
-6. Verify the Windows and WSL2 setup paths on a real machine, and the first
-   GitHub Actions run.
+Smaller items that can follow or wait:
+
+1. A screen to designate reviewers and curators (first part of Settings).
+2. Editing learning paths.
+3. Markdown preview and saved drafts in the lesson form; opening and comparing
+   earlier versions.
+4. Math rendering in lessons (KaTeX) and syntax highlighting.
+5. A less dense full-map view, and a performance baseline for graph queries on
+   10k synthetic nodes and edges.
+6. Verify the Windows and WSL2 setup paths on a real machine, and the GitHub
+   Actions runs.
 
 ## Phase 2 preview: History
 

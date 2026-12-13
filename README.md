@@ -4,7 +4,7 @@ A research operating system for academic research groups: one place for what a
 lab teaches, what it has published, what it is working on and how its
 calculations are going, with permissions enforced per workspace and per project.
 
-**Status: early development, four vertical slices.** Two modules work today,
+**Status: early development, five vertical slices.** Two modules work today,
 Home and Learn. Everything else is on the roadmap and is labelled *Planned* in
 the app. The repository contains code and **synthetic demo data only**. It has
 not had a security review; do not put real research data into it.
@@ -35,6 +35,9 @@ university or research group.
   delete concepts and the links between them. Every edit is a new version with
   a history, an edit returns the record to draft, and a link needs a stated
   reason.
+- **Lesson authoring**: curators write a lesson for a concept and publish new
+  versions. Versions are immutable; a new one starts as a draft with unchecked
+  citations, and earlier versions stay in the history.
 - **Demo teaching content**: 44 concepts and 11 lessons on the simulation
   methods of a computational materials group (electronic structure, molecular
   dynamics, kinetic Monte Carlo, machine-learned potentials, continuum models,
@@ -47,7 +50,8 @@ university or research group.
 - Light and dark themes, responsive layout, loading, empty and error states.
 
 Not built: History, Projects, Library, Compute, Team, Assistant, Settings,
-lesson authoring, file storage, any HPC connection, any AI function.
+editing learning paths, managing members, file storage, any HPC connection,
+any AI function.
 
 ## Requirements
 
@@ -154,7 +158,8 @@ npm run test:e2e
 
 The API and end-to-end tests change the demo accounts' lesson progress, the
 review status of demo content and the state of its citations, and put all three
-back afterwards. Authoring tests work only on concepts they create and delete. The append-only histories and the audit log keep the extra
+back afterwards. Authoring tests work only on concepts and lessons they create
+and delete. The append-only histories and the audit log keep the extra
 entries. `npm run db:reset`
 returns everything to the seed state.
 To test against another address, set `ATLAS_TEST_BASE_URL`.
@@ -167,18 +172,18 @@ PostgreSQL 16.15, Chrome 158), from a clean copy of the repository:
 | Step | Result |
 |---|---|
 | `npm ci` | Installed; `npm audit` reported 0 known vulnerabilities |
-| `npm run setup`, `db:local:start`, `db:reset` | Database created, 5 migrations applied, demo data loaded |
+| `npm run setup`, `db:local:start`, `db:reset` | Database created, 6 migrations applied, demo data loaded |
 | `npm run lint` | No findings |
 | `npm run typecheck` | No errors |
-| `npm run test:unit` | 71 of 71 passed |
+| `npm run test:unit` | 76 of 76 passed |
 | `npm run test:content` | 65 of 65 passed |
-| `npm run test:db` | 99 of 99 passed, on the fresh seed and again after the API and end-to-end runs |
+| `npm run test:db` | 111 of 111 passed, on the fresh seed and again after the API and end-to-end runs |
 | `npm run build` | Succeeded |
-| `npm run test:api` | 59 of 59 passed |
-| `npm run test:e2e` | 28 of 28 passed (Chrome) |
+| `npm run test:api` | 63 of 63 passed |
+| `npm run test:e2e` | 32 of 32 passed (Chrome) |
 
 As a check on the tests themselves, the curator rule was loosened to every
-member: 4 database tests then failed, and passed again once it was restored.
+member: 7 database tests then failed, and passed again once it was restored.
 Earlier slices were checked the same way.
 
 Not verified:
@@ -233,9 +238,12 @@ workers/ connectors/ notebooks/   Placeholders for later phases
 
 - The local authentication is a development shim: no password reset, no MFA, no
   single sign-on, and sessions cannot be revoked before they expire (8 hours).
-- Lessons cannot be edited in the app yet; they come from files in this
-  repository. Reviewers and curators are designated in the database; there is
-  no screen for it.
+- Reviewers and curators are designated in the database; there is no screen
+  for it.
+- The lesson form has no Markdown preview and no saved drafts, and earlier
+  versions of a lesson are listed but cannot be opened or compared.
+- Any edit to a lesson, even a typo, publishes a new version and resets its
+  review and citation checks.
 - The demo content follows the ontology in the specification. It is general
   teaching material, not a description of any group's research, and it was
   written without consulting any group's publications.
@@ -258,9 +266,11 @@ The full list, with the plan for each item, is in
 
 ## Next step
 
-The next smallest slice is **authoring lessons**: edit a lesson in the app and
-publish it as a new immutable version that starts unreviewed and with
-unchecked citations. See [docs/roadmap.md](docs/roadmap.md).
+Phase 1 now has its software: learning content can be read, written, reviewed
+and its citations checked, per workspace. Before phase 2 (publication history)
+the maintainer should review phase 1, and a subject expert should review the
+demo content. The next small slices are a screen to designate reviewers and
+curators, and editing learning paths. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

@@ -34,6 +34,10 @@ An OpenAPI document is not generated yet.
 | `GET /graph/neighborhood` | Nodes and edges of the learning graph | Query `focus` (entity id, optional), `depth` (1 or 2, default 1), `types` (comma-separated). Response has `truncated` |
 | `GET /lessons` | Lessons with the caller's own progress | |
 | `GET /lessons/{id}` | One lesson: metadata, structured body, prerequisites, own progress, and `referenceChecks` (current state of each checked citation, keyed by reference id) | |
+| `POST /lessons` | Create a draft lesson for a concept | Body `{ conceptId, title, summary?, level, estimatedMinutes, widgetKey?, access?, license, body }`. 201 with id, slug and version. 403 unless the caller is a curator |
+| `PUT /lessons/{id}` | Publish the next version | Same body without `conceptId`, plus `expectedVersion` and optional `changeNote`. 409 if the version is stale. The new version is a draft with unchecked citations |
+| `DELETE /lessons/{id}` | Delete a lesson with all its versions | 409 while it is reviewed or a step of a learning path |
+| `GET /lessons/{id}/versions` | Published versions, newest first | |
 | `GET /lessons/{id}/progress` | The caller's progress on a lesson | |
 | `PUT /lessons/{id}/progress` | Set the caller's progress | Body `{ status }` with `not_started`, `in_progress` or `completed`. Idempotent |
 | `GET /lessons/{id}/reference-checks` | History of citation checks of a lesson, newest first | Readable by whoever can read the lesson; checker names are null for guests |

@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: the first three vertical slices (identity, workspaces, Learn, content review, citation checks, authoring of concepts and links). Written as a
+Scope: the first three vertical slices (identity, workspaces, Learn, content review, citation checks, authoring of concepts, links and lessons). Written as a
 working document: each later module extends it before it is built. This is a
 design-level analysis by the project itself, not an independent security review.
 
@@ -56,6 +56,8 @@ that they exist, and are tested, before real data does.
 | Lost updates between two editors | An edit must name the version it was based on | `tests/db/authoring.test.ts` "stale version" |
 | A review that outlives an edit | Editing returns the record to draft | `tests/db/authoring.test.ts`, `tests/e2e/authoring.spec.ts` |
 | Silent removal of content | Deletion is audited with a snapshot and refused for reviewed or taught concepts | `tests/db/authoring.test.ts` |
+| Injecting unreviewed claims into a lesson | The database rebuilds the lesson body from known fields; a new version is always a draft with unchecked citations; widgets are chosen by key, never supplied as code | `tests/db/lesson-authoring.test.ts`, `tests/api/lesson-authoring.test.ts` |
+| Markup or script injection through authored lessons | Markdown rendered without raw HTML; links limited to https and sanitized; DOI and link formats validated in the database | `tests/db/lesson-authoring.test.ts`, `packages/domain` schema tests |
 | Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
 | Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
 | Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
@@ -80,7 +82,9 @@ that they exist, and are tested, before real data does.
 | No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |
 | Audit log has no viewer | Sign-in and review events are recorded, but owners and admins have no screen to read them | Settings module (phase 3) |
 | Reviewer and curator designation has no screen | `can_review` and `can_curate` are set in the database by an administrator | Settings module (phase 3) |
-| Deleted concepts are not recoverable in the app | Only the audit event keeps what was removed | Retention rules and soft delete (phase 3) |
+| Authors may paste text they have no right to publish | The form asks for the license and says so; nothing is verified | Workspace policy and review; out of scope for software |
+| Unsaved lesson edits are lost | There is no draft autosave | Editable drafts (later in phase 1) |
+| Deleted concepts and lessons are not recoverable in the app | Only the audit event keeps what was removed | Retention rules and soft delete (phase 3) |
 | Self-review is possible | A reviewer can approve their own record or confirm their own citation; the history marks it | Optional two-person rule as workspace policy |
 | "Confirmed" is a human claim | The software records that a reviewer says a citation matches its source; it cannot verify it | Attribution in the history now; metadata cross-checks with the History pipeline (phase 2) |
 | Security-definer helper functions | A mistake in one would bypass row-level security | Kept few and small; each only answers a question about the caller; covered by tests |

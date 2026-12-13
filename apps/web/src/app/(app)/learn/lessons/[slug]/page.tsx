@@ -17,6 +17,7 @@ import { LessonWidget } from '@/components/widgets/registry';
 import { requireContext } from '@/server/context';
 import { asUser } from '@/server/db';
 import { getLesson } from '@/server/repos/lessons';
+import { listLessonVersions } from '@/server/repos/lesson-authoring';
 import { listReferenceCheckHistory } from '@/server/repos/reference-checks';
 import { listReviewHistory } from '@/server/repos/reviews';
 
@@ -38,7 +39,16 @@ async function loadLesson(slug: string) {
       // Row-level security returns an empty history to guests.
       const history = await listReviewHistory(db, workspace.workspaceId, 'lesson', lesson.id);
       const checkHistory = (await listReferenceCheckHistory(db, workspace.workspaceId, lesson.id)) ?? [];
-      return { lesson, history, checkHistory, canReview: workspace.canReview, isGuest: workspace.role === 'guest' };
+      const versions = (await listLessonVersions(db, workspace.workspaceId, lesson.id)) ?? [];
+      return {
+        lesson,
+        history,
+        checkHistory,
+        versions,
+        canReview: workspace.canReview,
+        canCurate: workspace.canCurate,
+        isGuest: workspace.role === 'guest',
+      };
     },
     { readOnly: true },
   );
@@ -52,7 +62,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function LessonPage({ params }: { params: Params }) {
   const loaded = await loadLesson((await params).slug);
   if (!loaded) notFound();
-  const { lesson, history, checkHistory, canReview, isGuest } = loaded;
+  const { lesson, history, checkHistory, versions, canReview, canCurate, isGuest } = loaded;
   const references = lesson.body.references;
   const citations = summarizeReferenceChecks(references.map((reference) => reference.id), lesson.referenceChecks);
   const citationNumber = new Map(references.map((reference, index) => [reference.id, index + 1]));
@@ -246,7 +256,40 @@ export default async function LessonPage({ params }: { params: Params }) {
       <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
         <div className="panel p-4">
           <LessonProgress lessonId={lesson.id} initialStatus={lesson.progress} />
+          {lesson.progressDetail.lessonVersion !== null &&
+          lesson.progressDetail.lessonVersion < lesson.version &&
+          lesson.progress !== 'not_started' ? (
+            <p className="mt-2 text-sm text-warn" data-testid="progress-version-note">
+              You worked on version {lesson.progressDetail.lessonVersion}. The lesson has changed since; this is version{' '}
+              {lesson.version}.
+            </p>
+          ) : null}
         </div>
+
+        <section aria-labelledby="versions-heading" data-testid="lesson-versions">
+          <h2 id="versions-heading" className="text-sm font-semibold">
+            Versions
+          </h2>
+          <ol className="mt-2 space-y-2 text-sm">
+            {versions.slice(0, 5).map((version) => (
+              <li key={version.version}>
+                Version {version.version}
+                {version.version === lesson.version ? ' (current)' : ''}
+                {version.publishedByName ? `, by ${version.publishedByName}` : ''}
+                <time dateTime={version.publishedAt} className="block text-muted">
+                  {formatTimestamp(version.publishedAt)}
+                </time>
+                {version.changeNote ? <span className="block text-muted">Note: {version.changeNote}</span> : null}
+              </li>
+            ))}
+          </ol>
+          {versions.length > 5 ? <p className="mt-1 text-sm text-muted">{versions.length - 5} earlier versions are kept.</p> : null}
+          {canCurate ? (
+            <Link href={`/learn/lessons/${lesson.slug}/edit`} className="btn mt-3">
+              Edit lesson
+            </Link>
+          ) : null}
+        </section>
 
         <nav aria-label="On this page" className="hidden xl:block">
           <h2 className="text-sm font-semibold">On this page</h2>
