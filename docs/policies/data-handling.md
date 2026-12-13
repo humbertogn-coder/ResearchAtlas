@@ -1,0 +1,34 @@
+# Data handling for this repository
+
+This repository is public. It contains source code and synthetic demo data.
+
+## Never in the repository
+
+- Records about real students, staff or collaborators.
+- Unpublished results, drafts, proposals, reviews.
+- Licensed PDFs or other full texts; private bibliographies.
+- Simulation inputs or outputs from real projects; cluster hostnames, queue
+  names tied to accounts, usernames, paths under real home directories.
+- Secrets of any kind.
+
+## Synthetic demo data
+
+- Lives in `db/seed/demo-data.mjs` and `content/learning`.
+- Every seeded workspace, profile, project and record has `is_demo = true`, and
+  the UI shows a "Synthetic demo data" notice.
+- Demo people are invented. Their email addresses use the reserved `.example`
+  domain.
+- Numbers presented as results of a calculation are either computed by tested
+  code in this repository or explicitly labelled synthetic.
+
+## Real pilot data
+
+Belongs in a separate, private, institution-approved deployment with its own
+database and storage. The seed and reset commands refuse to run against a
+non-local database, and refuse to reset a database that contains a workspace
+that is not demo data.
+
+## References and citations
+
+A citation is shown as "not yet checked" until a reviewer has compared it with
+the source. All seeded references are in that state.

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using this metadata."
+title: "ResearchAtlas"
+abstract: >-
+  A research operating system for academic research groups: a permission-aware
+  knowledge graph with lessons, and planned modules for publication history,
+  projects, compute monitoring and source-grounded assistance. Early
+  development; ships with synthetic demo data only.
+type: software
+authors:
+  - family-names: "Guerrero Navarro"
+    given-names: "Carlos"
+repository-code: "https://github.com/humbertogn-coder/ResearchAtlas"
+version: 0.1.0
+keywords:
+  - research data management
+  - knowledge graph
+  - scientific education
+  - row-level security

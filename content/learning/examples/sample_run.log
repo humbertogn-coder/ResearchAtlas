@@ -1,0 +1,9 @@
+# SYNTHETIC demo log for the ResearchAtlas lesson. Not from a real calculation.
+job started on node demo-node-01
+step 0 energy -41.2000
+step 10 energy -42.9150
+step 20 energy -43.4021
+warning: checkpoint written
+step 30 energy -43.5512
+step 40 energy -43.5540
+job finished

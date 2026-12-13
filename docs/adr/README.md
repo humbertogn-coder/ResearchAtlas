@@ -1,0 +1,28 @@
+# Architecture decision records
+
+One file per decision with lasting consequences. Numbered in order; a decision
+is changed by adding a new record that supersedes the old one, not by editing it.
+
+| # | Decision | Status |
+|---|---|---|
+| [0001](0001-modular-monolith-and-layout.md) | Modular monolith in an npm workspaces repository | Accepted |
+| [0002](0002-sql-migrations.md) | Plain SQL migrations as the single schema source | Accepted |
+| [0003](0003-auth-and-rls-context.md) | Supabase-compatible row-level security with a local auth shim | Accepted |
+| [0004](0004-access-model.md) | Access levels, roles and owner-only learning progress | Accepted |
+| [0005](0005-lesson-content.md) | Lessons as structured, versioned records sourced from Markdown | Accepted |
+| [0006](0006-dependency-versions.md) | Pinned dependency versions for sprint 1 | Accepted |
+| [0007](0007-content-review.md) | Content review through one controlled write path | Accepted |
+
+## Template
+
+```markdown
+# NNNN. Title
+
+Status: Proposed | Accepted | Superseded by NNNN
+Date: YYYY-MM-DD
+
+## Context
+## Decision
+## Consequences
+## Alternatives considered
+```

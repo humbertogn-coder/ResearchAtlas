@@ -1,0 +1,31 @@
+# Learning content
+
+Source of the lessons seeded into the demo workspaces.
+
+- `lessons/<slug>.md`: one lesson per file. YAML front matter (title, summary,
+  level, minutes, optional widget key, objectives, assumptions, references)
+  followed by exactly four sections: `## Concept`, `## Theory`, `## Code`,
+  `## Example`.
+- `examples/*.py`: the code shown in the lessons, standard library only. A line
+  `{{example:<file>.py}}` in a lesson inserts the file, so the code a learner
+  reads is the code the tests run.
+- `examples/test_*.py`: unit tests of those examples (`npm run test:content`).
+
+## Status of this content
+
+Everything here was written for the ResearchAtlas demo. It has **not** been
+reviewed by a subject expert, and no citation has been checked against its
+source by a person. The app shows both facts next to each lesson and
+reference. Numbers labelled synthetic are invented to illustrate a procedure.
+
+The license of this content has not been decided (see the root README).
+
+## Writing a lesson
+
+1. Copy an existing lesson and keep the four sections.
+2. Quote any front matter list entry that contains `: `.
+3. Put runnable code in `examples/` with a test, and include it with the
+   placeholder instead of pasting it.
+4. State assumptions and units explicitly. Do not invent data without
+   labelling it synthetic, and do not cite a source you have not read.
+5. Add the lesson to `db/seed/demo-data.mjs` and run `npm run db:reset`.

@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import {
+  availableReviewDecision,
+  canReviewContent,
+  filterGraph,
+  lessonBodySchema,
+  loginInputSchema,
+  neighborhoodQuerySchema,
+  prerequisitesOf,
+  progressInputSchema,
+  reviewInputSchema,
+  searchQuerySchema,
+  summarizePathProgress,
+  unlockedBy,
+  type GraphEdge,
+  type GraphNode,
+} from './index';
+
+const node = (id: string, overrides: Partial<GraphNode> = {}): GraphNode => ({
+  id,
+  slug: id,
+  type: 'concept',
+  title: id,
+  summary: '',
+  tags: [],
+  access: 'workspace',
+  reviewStatus: 'draft',
+  reviewedAt: null,
+  reviewedByName: null,
+  isDemo: true,
+  distance: null,
+  lessons: [],
+  ...overrides,
+});
+const edge = (source: string, target: string, type: GraphEdge['type'] = 'requires'): GraphEdge => ({
+  id: `${source}-${target}`,
+  source,
+  target,
+  type,
+  rationale: `${source} ${type} ${target}`,
+  reviewStatus: 'draft',
+});
+
+describe('request schemas', () => {
+  it('normalizes the login email', () => {
+    const parsed = loginInputSchema.parse({ email: '  Student.North@Atlas-Demo.example ', password: 'x' });
+    expect(parsed.email).toBe('student.north@atlas-demo.example');
+  });
+
+  it('rejects malformed login input', () => {
+    expect(loginInputSchema.safeParse({ email: 'not-an-email', password: 'x' }).success).toBe(false);
+    expect(loginInputSchema.safeParse({ email: 'a@b.example', password: '' }).success).toBe(false);
+  });
+
+  it('only accepts known progress states', () => {
+    expect(progressInputSchema.safeParse({ status: 'completed' }).success).toBe(true);
+    expect(progressInputSchema.safeParse({ status: 'done' }).success).toBe(false);
+  });
+
+  it('bounds graph depth and parses type lists', () => {
+    expect(neighborhoodQuerySchema.parse({}).depth).toBe(1);
+    expect(neighborhoodQuerySchema.parse({ depth: '2', types: 'concept, method' })).toMatchObject({
+      depth: 2,
+      types: ['concept', 'method'],
+    });
+    expect(neighborhoodQuerySchema.safeParse({ depth: '3' }).success).toBe(false);
+    expect(neighborhoodQuerySchema.safeParse({ types: 'concept,unknown' }).success).toBe(false);
+    expect(neighborhoodQuerySchema.safeParse({ focus: 'abc' }).success).toBe(false);
+  });
+
+  it('requires a minimal search term and caps the page size', () => {
+    expect(searchQuerySchema.safeParse({ q: 'a' }).success).toBe(false);
+    expect(searchQuerySchema.parse({ q: ' dft ' })).toEqual({ q: 'dft', limit: 20 });
+    expect(searchQuerySchema.safeParse({ q: 'dft', limit: '500' }).success).toBe(false);
+  });
+});
+
+describe('review rules', () => {
+  it('offers one decision per state, and none for closed states', () => {
+    expect(availableReviewDecision('draft')).toBe('approved');
+    expect(availableReviewDecision('proposed')).toBe('approved');
+    expect(availableReviewDecision('reviewed')).toBe('reopened');
+    expect(availableReviewDecision('superseded')).toBeNull();
+    expect(availableReviewDecision('rejected')).toBeNull();
+  });
+
+  it('makes the PI a reviewer by role, others by designation, and never a guest', () => {
+    expect(canReviewContent('pi', false)).toBe(true);
+    expect(canReviewContent('member', false)).toBe(false);
+    expect(canReviewContent('member', true)).toBe(true);
+    expect(canReviewContent('owner', false)).toBe(false);
+    expect(canReviewContent('admin', true)).toBe(true);
+    expect(canReviewContent('guest', true)).toBe(false);
+  });
+
+  it('validates a review request and trims the note', () => {
+    const id = '3f2b8c1e-5d4a-4e6f-9a7b-1c2d3e4f5a6b';
+    expect(reviewInputSchema.parse({ targetType: 'lesson', targetId: id, decision: 'approved', note: '  ok  ' })).toEqual({
+      targetType: 'lesson',
+      targetId: id,
+      decision: 'approved',
+      note: 'ok',
+    });
+    expect(reviewInputSchema.parse({ targetType: 'entity', targetId: id, decision: 'reopened' }).note).toBe('');
+    expect(reviewInputSchema.safeParse({ targetType: 'project', targetId: id, decision: 'approved' }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: id, decision: 'rejected' }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: 'x', decision: 'approved' }).success).toBe(false);
+    expect(reviewInputSchema.safeParse({ targetType: 'entity', targetId: id, decision: 'approved', note: 'x'.repeat(2001) }).success).toBe(false);
+  });
+});
+
+describe('lessonBodySchema', () => {
+  const valid = {
+    objectives: ['Understand X'],
+    assumptions: [],
+    concept: 'c',
+    theory: 't',
+    code: 'k',
+    example: 'e',
+    references: [{ id: 'ref-1', citation: 'A. Author (2000).', doi: '10.1000/xyz123', url: null, verification: 'unverified' }],
+  };
+
+  it('accepts a complete body', () => {
+    expect(lessonBodySchema.safeParse(valid).success).toBe(true);
+  });
+
+  it('rejects missing sections, bad DOIs and non-https links', () => {
+    expect(lessonBodySchema.safeParse({ ...valid, theory: undefined }).success).toBe(false);
+    expect(
+      lessonBodySchema.safeParse({ ...valid, references: [{ ...valid.references[0], doi: 'doi:10.1/x' }] }).success,
+    ).toBe(false);
+    expect(
+      lessonBodySchema.safeParse({ ...valid, references: [{ ...valid.references[0], url: 'javascript:alert(1)' }] }).success,
+    ).toBe(false);
+  });
+});
+
+describe('summarizePathProgress', () => {
+  it('finds the next unfinished step', () => {
+    expect(summarizePathProgress(['completed', 'in_progress', 'not_started'])).toEqual({
+      total: 3,
+      completed: 1,
+      inProgress: 1,
+      nextIndex: 1,
+    });
+  });
+
+  it('reports no next step when everything is completed or the path is empty', () => {
+    expect(summarizePathProgress(['completed', 'completed']).nextIndex).toBeNull();
+    expect(summarizePathProgress([])).toEqual({ total: 0, completed: 0, inProgress: 0, nextIndex: null });
+  });
+});
+
+describe('graph helpers', () => {
+  const graph = {
+    nodes: [node('dft', { type: 'method', tags: ['electronic-structure'] }), node('qm', { tags: ['theory'] }), node('xc'), node('hpc')],
+    edges: [edge('dft', 'qm'), edge('xc', 'dft'), edge('dft', 'hpc', 'uses')],
+  };
+
+  it('lists direct prerequisites and what a node unlocks, ignoring other edge types', () => {
+    expect(prerequisitesOf('dft', graph).map((link) => link.node.id)).toEqual(['qm']);
+    expect(unlockedBy('dft', graph).map((link) => link.node.id)).toEqual(['xc']);
+    expect(prerequisitesOf('hpc', graph)).toEqual([]);
+  });
+
+  it('drops edges whose endpoints were filtered out', () => {
+    const filtered = filterGraph(graph, { types: ['method'], tags: [], relationTypes: [] });
+    expect(filtered.nodes.map((n) => n.id)).toEqual(['dft']);
+    expect(filtered.edges).toEqual([]);
+  });
+
+  it('filters by tag and by relation type', () => {
+    expect(filterGraph(graph, { types: [], tags: ['theory'], relationTypes: [] }).nodes.map((n) => n.id)).toEqual(['qm']);
+    const usesOnly = filterGraph(graph, { types: [], tags: [], relationTypes: ['uses'] });
+    expect(usesOnly.nodes).toHaveLength(4);
+    expect(usesOnly.edges.map((e) => e.type)).toEqual(['uses']);
+  });
+});

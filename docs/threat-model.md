@@ -1,0 +1,92 @@
+# Threat model
+
+Scope: the first two vertical slices (identity, workspaces, Learn, content review). Written as a
+working document: each later module extends it before it is built. This is a
+design-level analysis by the project itself, not an independent security review.
+
+## What is protected
+
+| Asset | Why it matters |
+|---|---|
+| Workspace content (later: unpublished results, project records) | Confidential to a research group; may be contract-restricted |
+| Identity of members and their roles | Personal data; membership of a group can itself be sensitive |
+| Learning progress | Personal data about a student; misuse enables surveillance |
+| Credentials and session secrets | Compromise defeats every other control |
+| Integrity of scientific records and their review status | A falsified "reviewed" flag misleads research |
+
+Today the database holds synthetic data only. The controls are built now so
+that they exist, and are tested, before real data does.
+
+## Who might cause harm
+
+- An anonymous visitor on the network.
+- A member of workspace A trying to read or change workspace B.
+- A guest trying to reach material shared only with members.
+- A member trying to read a restricted project, a personal draft or another
+  person's learning progress. This explicitly includes a PI, owner or admin.
+- A malicious page in the user's browser (cross-site request forgery, framing).
+- A contributor who commits a secret or real data by mistake.
+- Later phases: a crafted PDF or log that carries instructions for an LLM.
+
+## Trust boundaries
+
+1. Browser to web app: everything from the browser is untrusted, including
+   cookies, ids and the workspace preference.
+2. Web app to database: the app is trusted to present the right identity, and
+   nothing more. The database decides what that identity may see.
+3. Migrations and seed: run with an administrative role, by a developer or CI,
+   never by the web app.
+
+## Controls in place
+
+| Threat | Control | Verified by |
+|---|---|---|
+| Unauthenticated access | Every page and API route requires a valid signed session | `tests/api` "without a session", `tests/e2e` |
+| Forged or altered session | HS256 signature, issuer, audience and expiry checked; `alg: none` rejected | `tests/api` "signing in" |
+| Cross-workspace read or write | Row-level security on every table; workspace filter in every query; composite foreign keys | `tests/db` "workspace isolation", "cross-workspace references"; `tests/api`; `tests/e2e` |
+| Forged workspace id or cookie | Active workspace is taken from the caller's own memberships | `tests/api` "ignores a forged workspace cookie" |
+| Guest over-reach | `guest_shared` access level; guests get no member directory and no projects | `tests/db` "roles inside a workspace" |
+| PI or admin over-reach | Restricted projects and personal drafts ignore workspace role; progress is owner-only | `tests/db` |
+| Privilege escalation through writes | Content tables are read-only for app users; memberships cannot be written | `tests/db` "content is read-only" |
+| Falsified review status | One write path (`app.review_content`) that checks readability and reviewer rights; no direct `UPDATE`; reviewer taken from the session, never from input | `tests/db/review.test.ts`, `tests/api/review.test.ts` |
+| Rewriting review history | `review_decisions` is append-only; updates are refused for every role | `tests/db/review.test.ts` |
+| Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
+| Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
+| Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
+| Account enumeration and guessing | Same answer and same work for unknown account and wrong password; failures limited per account | `tests/api` |
+| Cross-site request forgery | SameSite=Lax cookie; state-changing requests must carry a matching Origin | `tests/api` "cross-site request forgery" |
+| Clickjacking, MIME sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `tests/api` "response headers" |
+| SQL injection | Parameterized queries only; ids validated as UUIDs; search input escaped | `tests/api` "treats search input as text" |
+| Markup injection through lesson content | Markdown rendered without raw HTML; link URLs sanitized; references limited to https | `packages/domain` schema tests |
+| Stored content of the wrong shape | Lesson bodies validated on read and at seed time | `tests/db` "seeded demo data" |
+| Secrets in the repository | `.env` ignored; secrets generated per machine; secret scan in CI | CI job (not yet run) |
+| Real data in the repository | Seed is synthetic and flagged; seed and reset refuse non-local or non-demo databases | `tests/db` "seeded demo data" |
+| Information leaks in errors | Uniform error bodies; internal messages only in server logs | `tests/api` |
+
+## Known gaps (accepted for this slice, to be closed before a pilot)
+
+| Gap | Consequence | Plan |
+|---|---|---|
+| Sessions are stateless | A session stays valid until it expires (at most 8 hours) after sign-out elsewhere or account disabling. Membership changes do take effect immediately, because they are checked in the database on every request | Server-side sessions or a managed auth provider (ADR 0003) |
+| Local auth shim | No password reset, no MFA, no SSO, no lockout notification. Suitable for development only | Supabase Auth or institutional SSO for any deployment with real users |
+| Rate limiting is in memory | Not shared between instances; cleared on restart; keyed by account only, so it does not stop one client from trying many accounts | Shared store and per-client limits |
+| No Content-Security-Policy | Less defense in depth against script injection | Nonce-based CSP once the widget and chart libraries are checked against it |
+| No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |
+| Audit log has no viewer | Sign-in and review events are recorded, but owners and admins have no screen to read them | Settings module (phase 3) |
+| Reviewer designation has no screen | `can_review` is set in the database by an administrator | Settings module (phase 3) |
+| Self-review is possible | A reviewer can approve their own record; the history marks it | Optional two-person rule as workspace policy |
+| Security-definer helper functions | A mistake in one would bypass row-level security | Kept few and small; each only answers a question about the caller; covered by tests |
+| Table owner bypasses row-level security | Migrations and seed see everything | Admin credentials are never given to the web app; tests assert no app role owns a table |
+| GitHub Actions pinned by tag, not commit | A compromised action tag could run in CI | Pin by commit SHA before the repository has secrets |
+| No backup or restore procedure | Not relevant to synthetic data | Required before a pilot (phase 6) |
+| No independent review | Design errors may be undetected | Seek an institutional security review before real data |
+
+## Not applicable yet, but decided
+
+- **File storage**: private objects, short-lived signed links, permission check
+  at issue time (phase 3).
+- **HPC**: read-only, site-approved, no credentials stored, no shell (phase 4).
+- **AI**: optional; retrieval filtered by the caller's permissions before and
+  after; external text treated as data; no automatic writes (phase 5).
+- **Surveillance**: no presence, keystroke, sentiment or productivity tracking,
+  and no ranking of people, in any phase.

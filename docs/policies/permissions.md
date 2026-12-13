@@ -1,0 +1,58 @@
+# Permissions
+
+What each role can see and do in the current release. The database enforces
+these rules with row-level security; the tests in `tests/db` are the executable
+form of this page.
+
+## Workspace roles
+
+| | owner | admin | pi | member | guest |
+|---|---|---|---|---|---|
+| See the workspace and own membership | yes | yes | yes | yes | yes |
+| See the member list and member names | yes | yes | yes | yes | no |
+| Read content shared with the workspace | yes | yes | yes | yes | no |
+| Read content shared with guests | yes | yes | yes | yes | yes |
+| See workspace-visible projects | yes | yes | yes | yes | no |
+| See a restricted project | only as project member | only as project member | only as project member | only as project member | only as project member |
+| Read someone else's personal draft | no | no | no | no | no |
+| Read someone else's learning progress | no | no | no | no | no |
+| Read the workspace security log | yes | yes | no | no | no |
+| Record own learning progress | yes | yes | yes | yes | on shared lessons |
+| Review concepts, links and lessons | if designated | if designated | yes | if designated | never |
+| See who reviewed a record, and the review history | yes | yes | yes | yes | status and time only |
+| Create or edit concepts, lessons, memberships | not in this release | | | | |
+
+Notes:
+
+- Owner and admin are operational roles. They do not grant access to restricted
+  projects or personal drafts. There is no break-glass mechanism; if one is
+  ever added it must be explicit and audited.
+- A suspended membership grants nothing, effective on the next request.
+- Reviewing is a scientific responsibility. The PI reviews by role; anyone else
+  needs the per-workspace reviewer designation (`can_review`), which has no
+  screen yet. A reviewer can only review records they can read, so a restricted
+  project's records are reviewed by its own members.
+- "Student", "postdoc" and similar are descriptions on a profile, not roles.
+
+## Project roles
+
+`lead`, `editor`, `reviewer`, `viewer` exist in the schema. In this release they
+decide who can see a restricted project. What each role may *do* inside a
+project is defined with the Projects module (phase 3).
+
+## Access levels
+
+| Level | Who can read |
+|---|---|
+| `personal` | The creator |
+| `project` | Members of the project |
+| `workspace` | Owner, admin, PI and members of the workspace |
+| `guest_shared` | Everyone with an active membership, including guests |
+
+Public sharing is not an access level. Publishing will be a separate, reviewed
+action that creates a sanitized snapshot (not built).
+
+## Across workspaces
+
+Nothing is shared across workspaces. A person who belongs to two workspaces
+sees each one separately, with the role they hold in each.

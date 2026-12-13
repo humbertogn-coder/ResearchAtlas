@@ -1,0 +1,63 @@
+import { z } from 'zod';
+import { reviewDecisionSchema, reviewTargetSchema } from './access';
+import { entityTypeSchema, GRAPH_MAX_DEPTH } from './graph';
+import { progressStatusSchema } from './lesson';
+
+/** Request contracts of /api/v1. Responses are documented in docs/api.md. */
+
+export const loginInputSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  password: z.string().min(1).max(200),
+});
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export const selectWorkspaceInputSchema = z.object({ workspaceId: z.uuid() });
+
+export const progressInputSchema = z.object({ status: progressStatusSchema });
+export type ProgressInput = z.infer<typeof progressInputSchema>;
+
+/** Comma-separated list of entity types, e.g. "concept,method". */
+const entityTypeList = z
+  .string()
+  .max(400)
+  .transform((value) => value.split(',').map((part) => part.trim()).filter(Boolean))
+  .pipe(z.array(entityTypeSchema).max(20));
+
+export const neighborhoodQuerySchema = z.object({
+  /** Entity id to center on. Omit to get the whole (bounded) learning graph. */
+  focus: z.uuid().optional(),
+  depth: z.coerce.number().int().min(1).max(GRAPH_MAX_DEPTH).default(1),
+  types: entityTypeList.optional(),
+});
+export type NeighborhoodQuery = z.infer<typeof neighborhoodQuerySchema>;
+
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(120),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+
+export const reviewInputSchema = z.object({
+  targetType: reviewTargetSchema,
+  targetId: z.uuid(),
+  decision: reviewDecisionSchema,
+  note: z.string().trim().max(2000).default(''),
+});
+export type ReviewInput = z.infer<typeof reviewInputSchema>;
+
+export const reviewHistoryQuerySchema = z.object({ targetType: reviewTargetSchema, targetId: z.uuid() });
+
+export const apiErrorCodes = [
+  'bad_request',
+  'unauthenticated',
+  'forbidden',
+  'not_found',
+  'conflict',
+  'rate_limited',
+  'internal_error',
+] as const;
+export type ApiErrorCode = (typeof apiErrorCodes)[number];
+
+export interface ApiErrorBody {
+  error: { code: ApiErrorCode; message: string; details?: unknown };
+}

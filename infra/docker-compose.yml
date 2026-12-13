@@ -1,0 +1,30 @@
+# Local development database for ResearchAtlas.
+#
+# Start it from the repository root with `npm run db:up`, which passes the
+# root .env file so that no password is written in this file.
+#
+# The image follows PostgreSQL 16 minor releases. The project is developed and
+# tested against 16.x; pin a digest for a production deployment.
+name: researchatlas
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${ATLAS_DB_ADMIN_USER:-postgres}
+      POSTGRES_PASSWORD: ${ATLAS_DB_ADMIN_PASSWORD:?Run "npm run setup" to create .env first}
+      POSTGRES_DB: ${ATLAS_DB_NAME:-researchatlas}
+    ports:
+      # Bound to the loopback interface only: not reachable from the network.
+      - "127.0.0.1:${ATLAS_DB_PORT:-54329}:5432"
+    volumes:
+      - atlas-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  atlas-db:
