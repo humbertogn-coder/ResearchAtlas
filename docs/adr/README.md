@@ -16,6 +16,10 @@ is changed by adding a new record that supersedes the old one, not by editing it
 | [0009](0009-content-authoring.md) | Authoring concepts and links through controlled functions | Accepted |
 | [0010](0010-lesson-authoring.md) | Lesson authoring as immutable versions | Accepted |
 | [0011](0011-private-demo-tunnel.md) | Private demo through a quick tunnel | Accepted |
+| [0012](0012-member-rights-and-sign-in-limits.md) | Designating reviewers and curators, and limits on failed sign-ins | Accepted |
+| [0013](0013-learning-path-authoring.md) | Learning paths are saved as a whole | Accepted |
+| [0014](0014-publication-catalog.md) | Publication catalog: bibliographic records first, synthetic data only | Accepted |
+| [0015](0015-teaching-topics-from-publication-analysis.md) | Teaching topics prioritized from a private publication analysis | Accepted |
 
 ## Template
 

@@ -36,7 +36,8 @@ depends on (ADR 0002, 0004).
   content. The seed restores the content.
 - The app now reads `X-Forwarded-Proto`. A client that forges it can only make
   its own cookie stricter.
-- The `cloudflared` steps are documented from memory and are unverified.
+- The `cloudflared` steps were run once, by hand, on the maintainer's Windows
+  machine (2026-12-13). No automated test covers them.
 - Rate limiting of sign-in is still per e-mail address and per process.
 
 ## Alternatives considered

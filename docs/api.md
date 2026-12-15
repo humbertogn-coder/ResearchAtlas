@@ -25,7 +25,7 @@ An OpenAPI document is not generated yet.
 | Method and path | Purpose | Notes |
 |---|---|---|
 | `GET /health` | Liveness | No authentication; reveals nothing else |
-| `POST /auth/login` | Sign in | Body `{ email, password }`. Sets the session cookie. 401 for any wrong credential, 429 after 8 failures in 15 minutes for one account |
+| `POST /auth/login` | Sign in | Body `{ email, password }`. Sets the session cookie. 401 for any wrong credential, 429 after 8 failures in 15 minutes for one account from one address, 30 from one address, or 40 for one account |
 | `POST /auth/logout` | Sign out | Clears the session and workspace cookies |
 | `GET /me` | Current user and active workspace | |
 | `GET /workspaces` | Workspaces the caller belongs to, with role | |
@@ -38,6 +38,13 @@ An OpenAPI document is not generated yet.
 | `PUT /lessons/{id}` | Publish the next version | Same body without `conceptId`, plus `expectedVersion` and optional `changeNote`. 409 if the version is stale. The new version is a draft with unchecked citations |
 | `DELETE /lessons/{id}` | Delete a lesson with all its versions | 409 while it is reviewed or a step of a learning path |
 | `GET /lessons/{id}/versions` | Published versions, newest first | |
+| `POST /learning-paths` | Create a learning path | Body `{ title, description?, access?, steps: [{ lessonId, note? }] }`. 201. Curators only (403) |
+| `PUT /learning-paths/{id}` | Replace a path's fields and steps | Same body plus `expectedVersion`. 409 if the version is stale |
+| `DELETE /learning-paths/{id}` | Delete a path | Lessons and progress are kept |
+| `GET /publications` | Bibliographic records of the active workspace, newest first, with coverage numbers and works per year | Query `year`, `limit` (1 to 200, default 100), `offset`. Read-only |
+| `GET /publications/{id}` | One record with authors and versions | 404 outside the caller's workspace or read access |
+| `GET /members` | Members of the active workspace with their review and curation rights | 403 for guests |
+| `PUT /members/{userId}/rights` | Designate a reviewer or curator, or take that back | Body `{ canReview, canCurate }`. Owner, admin or PI only (403). 404 to guests and for people outside the workspace. 400 when the target is a guest or the PI |
 | `GET /lessons/{id}/progress` | The caller's progress on a lesson | |
 | `PUT /lessons/{id}/progress` | Set the caller's progress | Body `{ status }` with `not_started`, `in_progress` or `completed`. Idempotent |
 | `GET /lessons/{id}/reference-checks` | History of citation checks of a lesson, newest first | Readable by whoever can read the lesson; checker names are null for guests |

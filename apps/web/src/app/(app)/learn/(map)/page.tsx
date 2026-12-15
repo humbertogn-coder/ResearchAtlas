@@ -118,6 +118,11 @@ export default async function LearnPage({
               </h2>
               <p className="text-sm text-muted">
                 {summary.completed} of {summary.total} completed
+                {workspace.canCurate ? (
+                  <Link href={`/learn/paths/${path.id}/edit`} className="link ml-4" aria-label={`Edit learning path: ${path.title}`}>
+                    Edit path
+                  </Link>
+                ) : null}
               </p>
             </div>
             <p className="mt-1 max-w-3xl text-[0.95rem] text-muted">{path.description}</p>
@@ -147,9 +152,14 @@ export default async function LearnPage({
             Concept map
           </h2>
           {workspace.canCurate ? (
-            <Link href="/learn/concepts/new" className="btn">
-              Add a concept
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/learn/concepts/new" className="btn">
+                Add a concept
+              </Link>
+              <Link href="/learn/paths/new" className="btn">
+                New learning path
+              </Link>
+            </div>
           ) : null}
         </div>
         {data.focusMissing ? (

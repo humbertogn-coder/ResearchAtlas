@@ -23,9 +23,9 @@ references:
 
 A battery turns a chemical reaction into electrical work. The voltage is the free energy of the reaction per unit of charge transferred:
 
-```text
-ΔG = -n · F · E
-```
+$$
+\Delta G = -nFE
+$$
 
 n is the number of electrons and F the Faraday constant. A reaction that releases 1 eV of free energy per electron gives a cell of 1 V. This is why total energies from electronic structure calculations can be turned into voltages.
 
@@ -35,9 +35,9 @@ Potentials are always differences. A single electrode has a potential only **rel
 
 **Nernst equation.** The standard potential E⁰ applies when every species has unit activity. Away from that,
 
-```text
-E = E⁰ - (R·T / n·F) · ln Q
-```
+$$
+E = E^0 - \frac{RT}{nF} \ln Q
+$$
 
 At 298.15 K the factor R·T/F is 25.7 mV, so one decade in Q shifts a one-electron potential by 59.2 mV.
 

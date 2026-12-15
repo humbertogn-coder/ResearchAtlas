@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
+import { Markdown } from './markdown';
 import {
   lessonLevels,
   lessonWidgetKeys,
@@ -81,6 +82,7 @@ export function LessonForm({ concept, lesson }: LessonFormProps) {
   const [license, setLicense] = useState(lesson?.license ?? '');
   const [objectives, setObjectives] = useState(lesson?.body.objectives.join('\n') ?? '');
   const [assumptions, setAssumptions] = useState(lesson?.body.assumptions.join('\n') ?? '');
+  const [previewing, setPreviewing] = useState<Record<string, boolean>>({});
   const [sections, setSections] = useState({
     concept: lesson?.body.concept ?? '',
     theory: lesson?.body.theory ?? '',
@@ -277,7 +279,11 @@ export function LessonForm({ concept, lesson }: LessonFormProps) {
 
       <fieldset className="space-y-4">
         <legend className="text-lg font-semibold">Sections</legend>
-        <p className="text-sm text-muted">Written in Markdown. Raw HTML is not rendered.</p>
+        <p className="text-sm text-muted">
+          Written in Markdown. Raw HTML is not rendered. Write formulas between dollar signs:{' '}
+          <code className="font-mono">$E_a$</code> inside a sentence, <code className="font-mono">$$ ... $$</code> on
+          lines of their own for a displayed equation. Open a preview to see the result before publishing.
+        </p>
         {SECTIONS.map((section) => (
           <div key={section.key}>
             <label htmlFor={`${id}-${section.key}`} className="block text-sm font-medium">
@@ -294,6 +300,24 @@ export function LessonForm({ concept, lesson }: LessonFormProps) {
             <p id={`${id}-${section.key}-help`} className="mt-1 text-sm text-muted">
               {section.help}
             </p>
+            <details
+              className="mt-2 rounded-md border border-line"
+              onToggle={(e) => {
+                const open = e.currentTarget.open;
+                setPreviewing((current) => ({ ...current, [section.key]: open }));
+              }}
+            >
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Preview of {section.label.toLowerCase()}</summary>
+              <div className="border-t border-line px-4 py-3" data-testid={`preview-${section.key}`}>
+                {previewing[section.key] ? (
+                  sections[section.key].trim() ? (
+                    <Markdown>{sections[section.key]}</Markdown>
+                  ) : (
+                    <p className="text-sm text-muted">Nothing to preview yet.</p>
+                  )
+                ) : null}
+              </div>
+            </details>
           </div>
         ))}
       </fieldset>

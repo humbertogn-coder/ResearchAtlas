@@ -49,3 +49,7 @@ WAVECAR
 CHGCAR
 vasprun.xml
 slurm-*.out
+
+# Real publications and anything derived from them. Never commit: licensed
+# full texts and a real group's publication list (docs/policies/data-handling.md).
+db/papers/

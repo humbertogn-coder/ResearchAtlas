@@ -8,12 +8,13 @@ address. Nothing is installed on a server and nothing is deployed.
 It is a way to show the product, not a pilot. Do not use it with real people's
 records or real research data (see [data handling](../policies/data-handling.md)).
 
-> **Verification status.** The app side was tested by sending it the requests a
-> tunnel sends (public host name, `https` origin, `X-Forwarded-Proto`). The
-> `cloudflared` commands below were written from memory of Cloudflare's
-> documentation and have not been run by the authors, on Windows or elsewhere.
-> Check them against <https://developers.cloudflare.com/cloudflare-one/> if
-> something differs.
+> **Verification status.** These steps were run once by the maintainer on
+> Windows in Anaconda Prompt on 2026-12-13 (Node.js 22.23.5 from
+> conda-forge, cloudflared 2026.12.0 from winget), with the database files kept
+> outside OneDrive through `ATLAS_PGDATA_DIR`: the quick tunnel started, the
+> sign-in page loaded through it and signing in worked without setting
+> `APP_ORIGIN`. This is one run on one machine. The automated tests have not
+> been run on Windows.
 
 ## What protects the demo
 
@@ -35,8 +36,9 @@ What this does **not** give you:
   record reviews. That is the point of a demo, and it is why the data must stay
   synthetic.
 - **The e-mail addresses of the demo accounts are public** (they are in this
-  repository). Someone who finds the address can lock a demo account for 15
-  minutes with wrong passwords. They cannot get in.
+  repository). Failed sign-ins are limited per visitor address, so someone who
+  finds the demo cannot lock an account for everyone with a few wrong
+  passwords, and cannot get in.
 - **No availability.** The demo is up while your computer is on, awake and
   running both commands.
 
@@ -53,6 +55,13 @@ npm run setup
 npm run db:local:start
 npm run db:reset
 npm run build
+```
+
+Tell the app where Cloudflare reports each visitor's address, so failed
+sign-ins are counted per visitor. Add this line to `.env`:
+
+```
+ATLAS_CLIENT_ADDRESS_HEADER=cf-connecting-ip
 ```
 
 Install the tunnel client once (any terminal):

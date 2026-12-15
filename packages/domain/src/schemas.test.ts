@@ -7,7 +7,12 @@ import {
   parseTags,
   availableReferenceOutcomes,
   availableReviewDecision,
+  canCurateContent,
+  canManageMembers,
   canReviewContent,
+  memberRightsAreFixed,
+  memberRightsSchema,
+  workspaceRoles,
   filterGraph,
   lessonBodySchema,
   lessonInputSchema,
@@ -318,5 +323,27 @@ describe('graph helpers', () => {
     const usesOnly = filterGraph(graph, { types: [], tags: [], relationTypes: ['uses'] });
     expect(usesOnly.nodes).toHaveLength(4);
     expect(usesOnly.edges.map((e) => e.type)).toEqual(['uses']);
+  });
+});
+
+describe('member rights', () => {
+  it('lets the owner, an admin and the PI designate, and nobody else', () => {
+    expect(workspaceRoles.filter(canManageMembers)).toEqual(['owner', 'admin', 'pi']);
+  });
+
+  it('treats the PI as reviewer and curator by role and guests as neither', () => {
+    expect(canCurateContent('pi', false)).toBe(true);
+    expect(canCurateContent('member', false)).toBe(false);
+    expect(canCurateContent('member', true)).toBe(true);
+    expect(canCurateContent('guest', true)).toBe(false);
+    expect(memberRightsAreFixed('pi')).toBe('by_role');
+    expect(memberRightsAreFixed('guest')).toBe('guest');
+    expect(memberRightsAreFixed('owner')).toBeNull();
+  });
+
+  it('requires both rights to be stated as booleans', () => {
+    expect(memberRightsSchema.safeParse({ canReview: true, canCurate: false }).success).toBe(true);
+    expect(memberRightsSchema.safeParse({ canReview: true }).success).toBe(false);
+    expect(memberRightsSchema.safeParse({ canReview: 'yes', canCurate: false }).success).toBe(false);
   });
 });

@@ -5,6 +5,8 @@
 // group, a real person or real research results. Email addresses use the
 // reserved `.example` top-level domain and cannot receive mail.
 
+import { harborPublications, northfieldPublications } from './demo-publications.mjs';
+
 export const DEMO_EMAIL_DOMAIN = 'atlas-demo.example';
 
 export const users = [
@@ -84,9 +86,11 @@ const northfield = {
     { slug: 'redox-potentials-first-principles', type: 'method', title: 'Redox potentials from first principles', summary: 'Computing reduction and oxidation potentials of molecules from free energies and a solvation model.', tags: ['electrochemistry', 'electronic-structure'] },
     { slug: 'surface-reaction-energies', type: 'method', title: 'Adsorption and reaction energies on surfaces', summary: 'Slab models, adsorption energies and reaction energy diagrams for processes at solid surfaces.', tags: ['electronic-structure', 'catalysis'] },
     { slug: 'catalysis', type: 'concept', title: 'Heterogeneous catalysis and electrocatalysis', summary: 'How a surface changes the pathway of a reaction, and the descriptors used to compare catalysts.', tags: ['catalysis'] },
+    { slug: 'computational-hydrogen-electrode', type: 'method', title: 'Computational hydrogen electrode', summary: 'Referencing proton–electron transfer steps to the hydrogen electrode so that DFT free energies give limiting potentials of electrocatalytic reactions.', tags: ['electrochemistry', 'catalysis'] },
     { slug: 'lithium-batteries', type: 'concept', title: 'Rechargeable lithium batteries', summary: 'Anode, cathode, electrolyte and separator, and what limits energy, rate and lifetime.', tags: ['batteries'] },
     { slug: 'liquid-electrolytes', type: 'material', title: 'Liquid electrolytes', summary: 'Solvents, salts and additives; ion solvation, ion pairing and transport in solution.', tags: ['batteries', 'electrolytes'] },
     { slug: 'lithium-metal-anode', type: 'material', title: 'Lithium metal anodes', summary: 'A high-capacity anode whose reactivity and uneven plating are the main obstacles to its use.', tags: ['batteries'] },
+    { slug: 'electrolyte-decomposition', type: 'concept', title: 'Electrolyte decomposition at electrodes', summary: 'Reduction and oxidation of solvents, salts and additives at electrode surfaces, and the products they leave behind.', tags: ['batteries', 'interfaces'] },
     { slug: 'solid-electrolyte-interphase', type: 'concept', title: 'Solid electrolyte interphase (SEI)', summary: 'The passivating layer formed by electrolyte decomposition on a low-potential anode.', tags: ['batteries', 'interfaces'] },
     { slug: 'lithium-plating-dendrites', type: 'concept', title: 'Lithium plating and dendrite growth', summary: 'Why metal deposition can become uneven, and the transport and kinetic factors involved.', tags: ['batteries', 'interfaces'] },
     { slug: 'lithium-sulfur-chemistry', type: 'concept', title: 'Lithium–sulfur chemistry and polysulfides', summary: 'Stepwise reduction of sulfur through soluble polysulfides, and the shuttle effect they cause.', tags: ['batteries'] },
@@ -161,6 +165,13 @@ const northfield = {
     { source: 'metal-organic-frameworks', type: 'related_to', target: 'lithium-sulfur-chemistry', rationale: 'Porous frameworks are studied as polysulfide hosts. Thematic link, not a prerequisite.' },
     { source: 'ab-initio-md', type: 'related_to', target: 'solid-electrolyte-interphase', rationale: 'Decomposition reactions at interfaces are a common subject of AIMD. Thematic link.' },
     { source: 'trajectory-analysis', type: 'related_to', target: 'liquid-electrolytes', rationale: 'Solvation structure and ion transport are read from trajectories. Thematic link.' },
+    { source: 'electrolyte-decomposition', type: 'requires', target: 'liquid-electrolytes', rationale: 'Decomposition starts from the species present in solution and in the solvation shell.' },
+    { source: 'electrolyte-decomposition', type: 'requires', target: 'redox-potentials-first-principles', rationale: 'Whether a species is reduced depends on its reduction potential relative to the electrode.' },
+    { source: 'electrolyte-decomposition', type: 'uses', target: 'ab-initio-md', rationale: 'The first decomposition steps at an interface are commonly followed with AIMD.' },
+    { source: 'solid-electrolyte-interphase', type: 'requires', target: 'electrolyte-decomposition', rationale: 'The interphase is made of decomposition products.' },
+    { source: 'computational-hydrogen-electrode', type: 'requires', target: 'surface-reaction-energies', rationale: 'Step free energies come from adsorption energies on slab models.' },
+    { source: 'computational-hydrogen-electrode', type: 'requires', target: 'electrode-potentials', rationale: 'Each step is shifted by the electrode potential on the RHE scale.' },
+    { source: 'catalysis', type: 'uses', target: 'computational-hydrogen-electrode', rationale: 'Electrocatalysts are compared through computed limiting potentials.' },
     { source: 'density-functional-theory', type: 'uses', target: 'vasp', rationale: 'One code that implements periodic DFT.' },
     { source: 'ab-initio-md', type: 'uses', target: 'vasp', rationale: 'One code that implements AIMD.' },
     { source: 'quantum-chemistry', type: 'uses', target: 'gaussian', rationale: 'One code for molecular calculations.' },
@@ -179,6 +190,10 @@ const northfield = {
     { slug: 'diffusion-from-msd', concept: { type: 'method', slug: 'trajectory-analysis' } },
     { slug: 'mlip-basics', concept: { type: 'method', slug: 'machine-learned-potentials' } },
     { slug: 'continuum-diffusion', concept: { type: 'method', slug: 'continuum-transport' } },
+    { slug: 'electrolyte-solvation-shell', concept: { type: 'material', slug: 'liquid-electrolytes' } },
+    { slug: 'sei-formation-and-growth', concept: { type: 'concept', slug: 'solid-electrolyte-interphase' } },
+    { slug: 'lithium-sulfur-capacity', concept: { type: 'concept', slug: 'lithium-sulfur-chemistry' } },
+    { slug: 'oer-computational-hydrogen-electrode', concept: { type: 'method', slug: 'computational-hydrogen-electrode' } },
   ],
   paths: [
     {
@@ -206,6 +221,18 @@ const northfield = {
         { lesson: 'mlip-basics', note: 'Longer and larger simulations at near first-principles accuracy.' },
         { lesson: 'butler-volmer-kinetics', note: 'From a barrier to a current.' },
         { lesson: 'continuum-diffusion', note: 'Concentration fields at the scale of a cell.' },
+      ],
+    },
+    {
+      slug: 'battery-interfaces',
+      title: 'The battery interface: from solvation to the SEI',
+      description: 'What the electrolyte looks like next to an ion, what it turns into at the anode, and how a sulfur cathode stores and loses charge.',
+      access: 'workspace',
+      steps: [
+        { lesson: 'electrolyte-solvation-shell', note: 'Start with what surrounds a lithium ion in solution.' },
+        { lesson: 'sei-formation-and-growth', note: 'What that solution leaves on the anode, and why it keeps growing.' },
+        { lesson: 'aimd-basics', note: 'The method most often used to watch the first decomposition steps.' },
+        { lesson: 'lithium-sulfur-capacity', note: 'A cathode whose intermediates dissolve.' },
       ],
     },
   ],
@@ -261,5 +288,8 @@ const harbor = {
     },
   ],
 };
+
+northfield.publications = northfieldPublications;
+harbor.publications = harborPublications;
 
 export const workspaces = [northfield, harbor];

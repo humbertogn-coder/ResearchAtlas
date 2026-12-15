@@ -90,6 +90,29 @@ export const linkInputSchema = z
   .refine((input) => input.sourceId !== input.targetId, { path: ['targetId'], message: 'A concept cannot be linked to itself.' });
 export type LinkInput = z.infer<typeof linkInputSchema>;
 
+export const learningPathInputSchema = z.object({
+  title: z.string().trim().min(3).max(200),
+  description: z.string().trim().max(1000).default(''),
+  access: sharedAccessSchema.default('workspace'),
+  steps: z
+    .array(z.object({ lessonId: z.uuid(), note: z.string().trim().max(300).default('') }))
+    .min(1, 'A learning path needs at least one step.')
+    .max(30)
+    .refine((steps) => new Set(steps.map((step) => step.lessonId)).size === steps.length, {
+      message: 'A lesson can appear only once in a path.',
+    }),
+});
+export type LearningPathInput = z.infer<typeof learningPathInputSchema>;
+
+export const learningPathUpdateSchema = learningPathInputSchema.extend({ expectedVersion: z.number().int().min(1) });
+export type LearningPathUpdate = z.infer<typeof learningPathUpdateSchema>;
+
+export const memberRightsSchema = z.object({
+  canReview: z.boolean(),
+  canCurate: z.boolean(),
+});
+export type MemberRights = z.infer<typeof memberRightsSchema>;
+
 export const apiErrorCodes = [
   'bad_request',
   'unauthenticated',

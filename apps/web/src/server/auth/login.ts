@@ -1,7 +1,7 @@
 import 'server-only';
 import { asAuthService } from '../db';
 import { burnVerification, verifyPassword } from './password';
-import { clearFailures, isBlocked, recordFailure } from './rate-limit';
+import { signInLimiter } from './rate-limit';
 
 export type LoginResult =
   | { ok: true; userId: string; email: string }
@@ -12,8 +12,8 @@ export type LoginResult =
  * The outcome for an unknown email, a wrong password and a disabled account is
  * deliberately indistinguishable to the caller.
  */
-export async function verifyLogin(email: string, password: string): Promise<LoginResult> {
-  if (isBlocked(email)) return { ok: false, reason: 'rate_limited' };
+export async function verifyLogin(email: string, password: string, address: string): Promise<LoginResult> {
+  if (signInLimiter.isBlocked(email, address)) return { ok: false, reason: 'rate_limited' };
 
   const user = await asAuthService(async (db) => {
     const { rows } = await db.query<{ id: string; encrypted_password: string; disabled_at: Date | null }>(
@@ -37,9 +37,9 @@ export async function verifyLogin(email: string, password: string): Promise<Logi
   );
 
   if (!success) {
-    recordFailure(email);
+    signInLimiter.recordFailure(email, address);
     return { ok: false, reason: 'invalid_credentials' };
   }
-  clearFailures(email);
+  signInLimiter.recordSuccess(email, address);
   return { ok: true, userId: user!.id, email };
 }

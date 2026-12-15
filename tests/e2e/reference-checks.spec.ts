@@ -78,6 +78,9 @@ test.describe('citation checks', () => {
     await page.getByRole('button', { name: 'Confirm citation 1' }).click();
     await expect(page.getByTestId('reference-arrhenius-1889')).toContainText('Checked against the source');
     await page.getByRole('button', { name: 'Report a problem with citation 2' }).click();
+    // Confirming refreshes the page data; let that settle before the automated check.
+    await expect(page).toHaveTitle(/Arrhenius/);
+    await page.waitForLoadState('networkidle');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id} (${v.nodes.length}) ${v.nodes[0]?.target}`)).toEqual([]);

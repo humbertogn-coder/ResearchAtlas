@@ -33,14 +33,10 @@ export const modules: ModuleInfo[] = [
     key: 'history',
     label: 'History',
     href: '/history',
-    status: 'planned',
+    status: 'available',
     phase: 2,
-    description: 'The publication record of a group: what was studied, with which methods, and how themes developed.',
-    planned: [
-      'Publication catalog built from open metadata, with a coverage report',
-      'Timeline and coauthor views with source anchors',
-      'Reviewed research cards that separate documented lineage from thematic similarity',
-    ],
+    description: 'The publication record of a group: what was published, when, where and by whom.',
+    planned: [],
   },
   {
     key: 'projects',
@@ -99,10 +95,10 @@ export const modules: ModuleInfo[] = [
     key: 'settings',
     label: 'Settings',
     href: '/settings',
-    status: 'planned',
-    phase: 3,
-    description: 'Workspace membership, access policies, integrations and exports.',
-    planned: ['Invitations and role management', 'Workspace policies and data export'],
+    status: 'available',
+    phase: 1,
+    description: 'Members of the workspace and who reviews and curates its content.',
+    planned: [],
   },
 ];
 

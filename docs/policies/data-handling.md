@@ -7,13 +7,20 @@ This repository is public. It contains source code and synthetic demo data.
 - Records about real students, staff or collaborators.
 - Unpublished results, drafts, proposals, reviews.
 - Licensed PDFs or other full texts; private bibliographies.
+- A real group's publication list, even from public metadata: it identifies
+  the group. It belongs in an authorized deployment.
 - Simulation inputs or outputs from real projects; cluster hostnames, queue
   names tied to accounts, usernames, paths under real home directories.
 - Secrets of any kind.
 
 ## Synthetic demo data
 
-- Lives in `db/seed/demo-data.mjs` and `content/learning`.
+- Lives in `db/seed/demo-data.mjs`, `db/seed/demo-publications.mjs` and
+  `content/learning`.
+- Demo publications are invented: titles, author names and venues are
+  fictional, venues say so in their name, and every DOI uses the test prefix
+  10.5555 and is shown as text, not as a link. No real publication list was
+  consulted to write them.
 - Every seeded workspace, profile, project and record has `is_demo = true`, and
   the UI shows a "Synthetic demo data" notice.
 - Demo people are invented. Their email addresses use the reserved `.example`

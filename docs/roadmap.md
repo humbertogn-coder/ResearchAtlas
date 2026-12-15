@@ -10,8 +10,8 @@ the previous one.
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Scope, ADRs, threat model, repository, synthetic fixtures, auth and row-level security | Done in sprint 1 |
-| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3); authoring of concepts and links, expanded teaching content (sprint 4); lesson authoring (sprint 5) |
-| 2 | Publication catalog, timeline, extraction pilot | Not started |
+| 1 | Learn graph, lessons, search, personal progress, basic home | In progress: read paths, progress and two widgets (sprint 1); content review (sprint 2); citation checks (sprint 3); authoring of concepts and links, expanded teaching content (sprint 4); lesson authoring (sprint 5); member rights screen, formulas, preview and sign-in limits (sprint 6) |
+| 2 | Publication catalog, timeline, extraction pilot | Started: read-only catalog and works per year on synthetic records (sprint 7) |
 | 3 | Projects, research log, evidence, files, team view, settings | Not started |
 | 4 | Compute monitor, parsers, estimates | Not started |
 | 5 | Grounded assistant, briefings, incremental ingestion | Not started |
@@ -132,7 +132,7 @@ Assumptions made in sprint 4 (ADR 0009):
 3. The new content follows the ontology in the specification, not any real
    group's publications. Topic summaries are deliberately general.
 
-## Sprint 5 (this delivery)
+## Sprint 5
 
 Goal: let a group write and correct its own lessons.
 
@@ -155,6 +155,38 @@ Assumptions made in sprint 5 (ADR 0010):
 2. Citation checks are not carried over to a new version.
 3. A lesson keeps its concept for life.
 
+## Sprint 6
+
+Goal: close the gaps that forced a PI into the database or made lessons hard
+to write, and harden sign-in now that the demo can be reached from outside.
+
+Delivered:
+
+- Settings: member list, and designation of reviewers and curators by the
+  owner, an admin or the PI (`app.set_member_rights`, ADR 0012).
+- Formulas in lessons with KaTeX; five demo equations converted.
+- A preview of each section in the lesson form.
+- Failed sign-ins limited per account and address, per address and per
+  account, with the address taken from a trusted proxy header when configured.
+- Learning paths can be created, reordered and deleted in the app (ADR 0013).
+
+## Sprint 8 (this delivery)
+
+Goal: put the teaching content where the group's recent work is.
+
+Delivered:
+
+- Four lessons, each with a tested Python example: ion solvation and
+  coordination numbers from g(r); SEI formation, electron tunneling and the
+  square-root growth law; the lithium–sulfur polysulfide ladder and its
+  capacity; oxygen evolution with the computational hydrogen electrode.
+- Two concepts (electrolyte decomposition at electrodes; computational
+  hydrogen electrode) and seven links: 46 concepts, 76 links, 15 lessons.
+- A third learning path, "The battery interface: from solvation to the SEI".
+- Topic choice and order come from a private, recency-weighted analysis of a
+  real publication list kept outside the repository (ADR 0015). The lessons
+  contain no text, data, figures or results from those publications.
+
 ## Remaining phase 1 work
 
 Exit gate: 10 to 15 **reviewed** nodes, two interactive examples, real CRUD,
@@ -168,29 +200,51 @@ count. **Phase 1 should be reviewed by the maintainer before phase 2 starts.**
 
 Smaller items that can follow or wait:
 
-1. A screen to designate reviewers and curators (first part of Settings).
-2. Editing learning paths.
-3. Markdown preview and saved drafts in the lesson form; opening and comparing
-   earlier versions.
-4. Math rendering in lessons (KaTeX) and syntax highlighting.
+1. Assigning learning paths to people.
+2. Saved drafts in the lesson form; opening and comparing earlier versions.
+3. Syntax highlighting in lesson code.
+4. Invitations, role changes and a viewer for the audit log (rest of Settings).
 5. A less dense full-map view, and a performance baseline for graph queries on
    10k synthetic nodes and edges.
-6. Verify the Windows and WSL2 setup paths on a real machine, and the GitHub
-   Actions runs.
+6. Run the automated tests on Windows and check the GitHub Actions runs.
 
-## Phase 2 preview: History
+## Phase 2: History
 
-Only after phase 1 is reviewed, and only with explicit approval for any real
-corpus:
+Status: first slice delivered with synthetic data. Nothing below may use real
+publications until the maintainer authorizes it, and real records never go
+into this repository.
 
-- Metadata-first ingestion (OpenAlex, Crossref) into a canonical public
-  bibliographic layer, with snapshots, retries and idempotency.
-- Deduplication with manual review of ambiguous matches.
-- A curated pilot of 20 to 30 publications with source anchors and a coverage
-  report. Publication coauthorship is never treated as group membership, and a
-  shared method is labelled a thematic neighbor unless lineage is documented.
-- Synthetic publication fixtures first, so the pipeline is testable without
-  any real data in the repository.
+Delivered (ADR 0014):
+
+- Catalog of bibliographic records per workspace, read-only, with row-level
+  security; authors as printed text; versions of one work linked and counted
+  once; relation to the group recorded by a person; dates with precision.
+- History page with coverage numbers, works per year and the catalog; a page
+  per record that states that nothing was extracted.
+- Pure, tested helpers for DOI normalization, title comparison and duplicate
+  candidates.
+- 25 synthetic records in two workspaces.
+
+Still to build on synthetic data, in this order:
+
+1. Importer for a metadata file (the JSON that OpenAlex and Crossref return,
+   and BibTeX), with source snapshots, an ingestion run record, retries and
+   idempotency, tested on fixtures.
+2. Duplicate candidates stored for review, with a person's decision: same
+   record, version of, or distinct.
+3. Adding and correcting records in the app, recording the relation to the
+   group, and review.
+
+Needs the maintainer and the group before it can start:
+
+4. Confirming the focal researcher's identifiers and running the importer on
+   real metadata, in a deployment that is not this repository.
+5. A curated pilot of 20 to 30 publications with authorized full text, source
+   anchors, extraction and a coverage report.
+
+Exit gate (unchanged): 20 to 30 reviewed records, coverage report, source
+anchors, deduplication and retries, lineage kept apart from thematic
+similarity.
 
 ## Later phases
 

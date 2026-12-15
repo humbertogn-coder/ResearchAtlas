@@ -37,3 +37,12 @@ export function appOrigin(): string {
 export function isProduction(): boolean {
   return process.env.NODE_ENV === 'production';
 }
+
+/**
+ * Name of a header in which a trusted proxy reports the client address, for
+ * example `cf-connecting-ip` behind Cloudflare. Unset by default.
+ */
+export function trustedClientAddressHeader(): string | undefined {
+  const name = process.env.ATLAS_CLIENT_ADDRESS_HEADER?.trim().toLowerCase();
+  return name && /^[a-z0-9-]+$/.test(name) ? name : undefined;
+}

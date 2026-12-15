@@ -34,11 +34,11 @@ Many processes in materials and chemistry happen only when thermal motion carrie
 
 The Arrhenius expression gives the rate constant of such a process:
 
-```text
-k = A · exp( -Ea / (kB · T) )
-```
+$$
+k = A \exp\left(-\frac{E_a}{k_B T}\right)
+$$
 
-`Ea` is the activation energy (the barrier), `T` the absolute temperature, `kB` the Boltzmann constant and `A` the prefactor, often read as an attempt frequency. The exponential is the fraction of attempts that have enough energy to cross.
+$E_a$ is the activation energy (the barrier), $T$ the absolute temperature, $k_B$ the Boltzmann constant and $A$ the prefactor, often read as an attempt frequency. The exponential is the fraction of attempts that have enough energy to cross.
 
 ## Theory
 
@@ -46,9 +46,9 @@ k = A · exp( -Ea / (kB · T) )
 
 **The Arrhenius plot.** Taking the logarithm gives a straight line:
 
-```text
-ln k = ln A - (Ea / kB) · (1 / T)
-```
+$$
+\ln k = \ln A - \frac{E_a}{k_B}\,\frac{1}{T}
+$$
 
 Plot ln k against 1/T: the slope is −Ea/kB and the intercept is ln A. Curvature in that plot means one of the assumptions has failed.
 

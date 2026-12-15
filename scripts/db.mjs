@@ -278,6 +278,32 @@ async function seed(client) {
           );
         }
       }
+      // Synthetic bibliographic records (see db/seed/demo-publications.mjs).
+      const publicationIds = new Map();
+      for (const record of ws.publications ?? []) {
+        const { id } = await one(
+          `insert into public.publications (workspace_id, title, type, published_on, date_precision, venue, doi,
+                                            group_relation, source, source_note, is_demo, created_by)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, 'synthetic', 'db/seed/demo-publications.mjs', true, $9) returning id`,
+          [workspaceId, record.title, record.type, record.date, record.precision, record.venue, record.doi, record.relation, curator],
+        );
+        publicationIds.set(record.key, id);
+        let authorPosition = 1;
+        for (const author of record.authors) {
+          await client.query(
+            'insert into public.publication_authors (publication_id, workspace_id, position, display_name, affiliation) values ($1, $2, $3, $4, $5)',
+            [id, workspaceId, authorPosition++, author.name, author.affiliation],
+          );
+        }
+      }
+      for (const record of ws.publications ?? []) {
+        if (!record.versionOf) continue;
+        if (!publicationIds.has(record.versionOf)) throw new Error(`Seed: unknown publication "${record.versionOf}" in workspace ${ws.slug}`);
+        await client.query('update public.publications set version_of = $1 where id = $2', [
+          publicationIds.get(record.versionOf),
+          publicationIds.get(record.key),
+        ]);
+      }
       console.log(`  seeded workspace ${ws.slug}`);
     }
   });

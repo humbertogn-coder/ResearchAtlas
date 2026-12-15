@@ -311,6 +311,9 @@ export interface LearningPath {
   description: string;
   reviewStatus: ReviewStatus;
   isDemo: boolean;
+  access: AccessLevel;
+  /** Names the state an edit was based on (optimistic concurrency). */
+  version: number;
   steps: { position: number; note: string; lesson: Pick<LessonSummary, 'id' | 'slug' | 'title' | 'estimatedMinutes' | 'progress'> }[];
 }
 
@@ -322,6 +325,8 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
     description: string;
     review_status: ReviewStatus;
     is_demo: boolean;
+    access: AccessLevel;
+    version: number;
     position: number | null;
     note: string | null;
     lesson_id: string | null;
@@ -330,7 +335,7 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
     estimated_minutes: number | null;
     progress: ProgressStatus | null;
   }>(
-    `select lp.id, lp.slug, lp.title, lp.description, lp.review_status, lp.is_demo,
+    `select lp.id, lp.slug, lp.title, lp.description, lp.review_status, lp.is_demo, lp.access, lp.version,
             s.position, s.note, l.id as lesson_id, l.slug as lesson_slug, l.title as lesson_title,
             l.estimated_minutes, p.status as progress
      from public.learning_paths lp
@@ -351,6 +356,8 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
       description: row.description,
       reviewStatus: row.review_status,
       isDemo: row.is_demo,
+      access: row.access,
+      version: row.version,
       steps: [],
     };
     if (row.lesson_id && row.lesson_slug && row.lesson_title && row.position !== null) {

@@ -74,3 +74,24 @@ export function canReviewContent(role: WorkspaceRole, designated: boolean): bool
   if (role === 'guest') return false;
   return role === 'pi' || designated;
 }
+
+/** PIs curate by role; other full members only when designated. Guests never. */
+export function canCurateContent(role: WorkspaceRole, designated: boolean): boolean {
+  if (role === 'guest') return false;
+  return role === 'pi' || designated;
+}
+
+/**
+ * Who may designate reviewers and curators. Mirrors app.can_manage_members()
+ * in the database, which remains the authority.
+ */
+export function canManageMembers(role: WorkspaceRole): boolean {
+  return role === 'owner' || role === 'admin' || role === 'pi';
+}
+
+/** Whether a member's review and curation rights can be changed at all. */
+export function memberRightsAreFixed(role: WorkspaceRole): 'by_role' | 'guest' | null {
+  if (role === 'pi') return 'by_role';
+  if (role === 'guest') return 'guest';
+  return null;
+}

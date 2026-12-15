@@ -164,13 +164,32 @@ describe('signing in', () => {
     expect((await client.get('/api/v1/me')).status).toBe(401);
   });
 
-  it('slows down repeated failures for one account', async () => {
+  it('stops an address that keeps failing for one account, without locking that account elsewhere', async () => {
     const email = `ratelimit-${randomBytes(6).toString('hex')}@atlas-demo.example`;
-    const client = new ApiClient();
+    // Separate documentation addresses, so these failures do not count against the other tests.
+    const octet = () => 1 + (randomBytes(1)[0]! % 250);
+    const attacker = { 'x-forwarded-for': `203.0.113.${octet()}` };
+    const elsewhere = { 'x-forwarded-for': `198.51.100.${octet()}` };
+    const attempt = (headers: Record<string, string>) =>
+      new ApiClient().post('/api/v1/auth/login', { email, password: 'wrong-password' }, { headers });
+
     const statuses: number[] = [];
-    for (let attempt = 0; attempt < 9; attempt += 1) statuses.push((await client.login(email, 'wrong-password')).status);
+    for (let i = 0; i < 9; i += 1) statuses.push((await attempt(attacker)).status);
     expect(statuses.slice(0, 8)).toEqual(Array(8).fill(401));
     expect(statuses[8]).toBe(429);
+    // The same account from another address is still answered normally.
+    expect((await attempt(elsewhere)).status).toBe(401);
+  });
+
+  it('stops an address that spreads failures over many accounts', async () => {
+    const address = { 'x-forwarded-for': `192.0.2.${1 + (randomBytes(1)[0]! % 250)}` };
+    const statuses: number[] = [];
+    for (let i = 0; i < 31; i += 1) {
+      const email = `spray-${randomBytes(6).toString('hex')}@atlas-demo.example`;
+      statuses.push((await new ApiClient().post('/api/v1/auth/login', { email, password: 'wrong-password' }, { headers: address })).status);
+    }
+    expect(statuses.slice(0, 30)).toEqual(Array(30).fill(401));
+    expect(statuses[30]).toBe(429);
   });
 
   it('ends the session on sign-out', async () => {
@@ -334,8 +353,9 @@ describe('lesson content and progress', () => {
       expect((await laterSession.get(`/api/v1/lessons/${id}/progress`)).json.progress.status).toBe('completed');
       const listed = (await laterSession.get('/api/v1/lessons')).json.lessons as LessonRow[];
       expect(listed.find((l) => l.id === id)?.progress).toBe('completed');
-      const path = (await laterSession.get('/api/v1/learning-paths')).json.paths[0];
-      expect(path.steps.find((s: { lesson: { id: string } }) => s.lesson.id === id).lesson.progress).toBe('completed');
+      const paths = (await laterSession.get('/api/v1/learning-paths')).json.paths as { slug: string; steps: { lesson: { id: string; progress: string } }[] }[];
+      const path = paths.find((p) => p.slug === 'computational-materials-onboarding')!;
+      expect(path.steps.find((s) => s.lesson.id === id)?.lesson.progress).toBe('completed');
 
       // Same lesson, other people: their own status, never the student's.
       expect((await pi.get(`/api/v1/lessons/${id}/progress`)).json.progress.status).toBe('not_started');

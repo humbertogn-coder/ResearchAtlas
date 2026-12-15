@@ -25,9 +25,9 @@ At equilibrium an electrode reaction runs forward and backward at the same rate,
 
 Pushing the potential away from equilibrium by an **overpotential** η speeds one direction up and slows the other. The Butler–Volmer equation gives the net current density:
 
-```text
-j = j₀ · [ exp(αa·F·η / R·T) - exp(-αc·F·η / R·T) ]
-```
+$$
+j = j_0 \left[ \exp\left(\frac{\alpha_a F \eta}{R T}\right) - \exp\left(-\frac{\alpha_c F \eta}{R T}\right) \right]
+$$
 
 αa and αc are the anodic and cathodic transfer coefficients. They describe how much of the applied potential lowers each barrier.
 

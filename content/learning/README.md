@@ -5,8 +5,14 @@ The demo workspace follows the pilot ontology suggested in `PROJECT_SPEC.md`
 machine-learned potentials, continuum models, electrochemistry, and battery
 topics such as electrolytes, interphases, lithium metal and lithium-sulfur. The
 content is general teaching material. It does not describe the work or results
-of any research group, and it was written without consulting any group's
-publications.
+of any research group.
+
+The four lessons added in sprint 8 (solvation shells, SEI growth,
+lithium–sulfur capacity, oxygen evolution) were chosen and ordered by a private
+analysis of which topics recur most in a real group's recent publications (ADR
+0015). That analysis and its sources stay outside this repository. The lessons
+use no text, data, figures or results from those publications, and cite only
+general references.
 
 Source of the lessons seeded into the demo workspaces.
 
@@ -38,3 +44,17 @@ The license of this content has not been decided (see the root README).
 4. State assumptions and units explicitly. Do not invent data without
    labelling it synthetic, and do not cite a source you have not read.
 5. Add the lesson to `db/seed/demo-data.mjs` and run `npm run db:reset`.
+
+## Formulas
+
+Write formulas in LaTeX between dollar signs: `$E_a$` inside a sentence, and
+
+```
+$$
+k = A \exp\left(-\frac{E_a}{k_B T}\right)
+$$
+```
+
+on lines of their own for a displayed equation. They are typeset with KaTeX,
+which also produces MathML for screen readers. Keep units and the meaning of
+every symbol in the surrounding text; a formula is not self-explanatory.

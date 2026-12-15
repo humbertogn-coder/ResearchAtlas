@@ -39,6 +39,8 @@ const CONTENT_TABLES = [
   'review_decisions',
   'reference_checks',
   'entity_versions',
+  'publications',
+  'publication_authors',
 ];
 
 let admin: pg.Client;

@@ -4,7 +4,8 @@ A research operating system for academic research groups: one place for what a
 lab teaches, what it has published, what it is working on and how its
 calculations are going, with permissions enforced per workspace and per project.
 
-**Status: early development, five vertical slices.** Two modules work today,
+**Status: early development. Phase 1 (Learn) is built; phase 2 (History) has
+its first slice.** Two modules work today,
 Home and Learn. Everything else is on the roadmap and is labelled *Planned* in
 the app. The repository contains code and **synthetic demo data only**. It has
 not had a security review; do not put real research data into it.
@@ -38,10 +39,19 @@ university or research group.
 - **Lesson authoring**: curators write a lesson for a concept and publish new
   versions. Versions are immutable; a new one starts as a draft with unchecked
   citations, and earlier versions stay in the history.
-- **Demo teaching content**: 44 concepts and 11 lessons on the simulation
+- **History (first slice of phase 2)**: a read-only catalog of bibliographic
+  records per workspace, with works per year and a page per record. The 25
+  records are invented; no real publication data is in this repository.
+- **Formulas and preview**: lessons typeset `$...$` and `$$...$$` with KaTeX,
+  and the lesson form previews each section before publishing.
+- **Learning paths**: curators create, reorder and delete paths of lessons.
+- **Settings**: the member list of a workspace, and designation of reviewers
+  and curators by the owner, an admin or the PI.
+- **Demo teaching content**: 46 concepts and 15 lessons on the simulation
   methods of a computational materials group (electronic structure, molecular
   dynamics, kinetic Monte Carlo, machine-learned potentials, continuum models,
-  electrochemistry) and on battery topics, with two learning paths.
+  electrochemistry) and on battery interfaces, lithium–sulfur cells and
+  electrocatalysis, with three learning paths.
 - **Citation checks**: next to each reference of a lesson, a reviewer records
   that it was compared with its source, or reports a problem with it. Readers
   see the state, who recorded it and when. A lesson cannot declare its own
@@ -49,9 +59,9 @@ university or research group.
 - Search over the concepts and lessons you are allowed to read.
 - Light and dark themes, responsive layout, loading, empty and error states.
 
-Not built: History, Projects, Library, Compute, Team, Assistant, Settings,
-editing learning paths, managing members, file storage, any HPC connection,
-any AI function.
+Not built: Projects, Library, Compute, Team, Assistant, importing or editing
+publication records, any use of real publications, inviting members and
+changing roles, file storage, any HPC connection, any AI function.
 
 ## Requirements
 
@@ -137,8 +147,9 @@ address.
   `node_modules` and `.next`, which is slow and can lock files. Pause syncing
   while developing or keep the working copy outside OneDrive.
 - `.gitattributes` forces LF line endings. Let Git manage them.
-- The Windows paths above were written from documentation and have not been
-  executed on a Windows machine yet (see "Verification status").
+- Option A was run once on Windows by the maintainer (install, database,
+  build, production server and sign-in). The automated tests have not been run
+  on Windows (see "Verification status").
 
 ## Tests
 
@@ -180,31 +191,39 @@ PostgreSQL 16.15, Chrome 158), from a clean copy of the repository:
 | Step | Result |
 |---|---|
 | `npm ci` | Installed; `npm audit` reported 0 known vulnerabilities |
-| `npm run setup`, `db:local:start`, `db:reset` | Database created, 6 migrations applied, demo data loaded |
+| `npm run setup`, `db:local:start`, `db:reset` | Database created, 9 migrations applied, demo data loaded |
 | `npm run lint` | No findings |
 | `npm run typecheck` | No errors |
-| `npm run test:unit` | 76 of 76 passed |
+| `npm run test:unit` | 99 of 99 passed |
 | `npm run test:content` | 65 of 65 passed |
-| `npm run test:db` | 111 of 111 passed, on the fresh seed and again after the API and end-to-end runs |
+| `npm run test:db` | 134 of 134 passed, also after the API and end-to-end runs. The first run failed one test: the list of tables that must have row-level security did not yet name the two new publication tables. The list was updated and the suite rerun |
 | `npm run build` | Succeeded |
-| `npm run test:api` | 64 of 64 passed |
-| `npm run test:e2e` | 32 of 32 passed (Chrome) |
+| `npm run test:api` | 79 of 79 passed |
+| `npm run test:e2e` | 45 of 45 passed (Chrome) |
 
-As a check on the tests themselves, the curator rule was loosened to every
-member: 7 database tests then failed, and passed again once it was restored.
-Earlier slices were checked the same way.
+One end-to-end test (an automated accessibility check that ran while the page
+was refreshing) failed once in an earlier run of this delivery and was made to
+wait for the refresh; it passed in the run reported here.
+
+As checks on the tests themselves: with the rule for who may designate
+reviewers loosened to every member, the database test for that rule failed;
+with row-level security switched off on `publications`, three catalog tests
+failed. Both passed again once the rule was restored. Earlier slices were checked the same way.
 
 Not verified:
 
-- Setup and tests on Windows (Anaconda Prompt) and on WSL2.
+- The automated tests on Windows, and anything on WSL2. Setup, build and
+  running the app in Anaconda Prompt were done once on Windows by the
+  maintainer, by hand.
 - `npm run db:up` (Docker Compose): the Compose file was written but Docker was
   not available where the project was built. The database tests were run
   against PostgreSQL started with `npm run db:local:start` instead.
 - The GitHub Actions workflow, including the secret scan: the repository has
   been pushed, but the result of the run was not available when this was
   written. Check the Actions tab.
-- The Cloudflare tunnel steps in `docs/deploy/private-demo.md`: the app was
-  tested with the requests a tunnel sends, but `cloudflared` itself was not run.
+- The Cloudflare tunnel in `docs/deploy/private-demo.md` beyond one manual run:
+  it started and sign-in worked through it once, on one Windows machine. There
+  is no automated test that involves `cloudflared`.
 - Running the schema on a Supabase project.
 - Browsers other than Chrome; real assistive technology (only automated checks
   and keyboard tests were run).
@@ -248,10 +267,10 @@ workers/ connectors/ notebooks/   Placeholders for later phases
 
 - The local authentication is a development shim: no password reset, no MFA, no
   single sign-on, and sessions cannot be revoked before they expire (8 hours).
-- Reviewers and curators are designated in the database; there is no screen
-  for it.
-- The lesson form has no Markdown preview and no saved drafts, and earlier
-  versions of a lesson are listed but cannot be opened or compared.
+- Memberships and roles are set in the database; Settings only designates
+  reviewers and curators. There is no screen to read the audit log.
+- The lesson form has no saved drafts, and earlier versions of a lesson are
+  listed but cannot be opened or compared.
 - Any edit to a lesson, even a typo, publishes a new version and resets its
   review and citation checks.
 - The demo content follows the ontology in the specification. It is general
@@ -276,11 +295,13 @@ The full list, with the plan for each item, is in
 
 ## Next step
 
-Phase 1 now has its software: learning content can be read, written, reviewed
-and its citations checked, per workspace. Before phase 2 (publication history)
-the maintainer should review phase 1, and a subject expert should review the
-demo content. The next small slices are a screen to designate reviewers and
-curators, and editing learning paths. See [docs/roadmap.md](docs/roadmap.md).
+Phase 1 has its software: learning content can be read, written, reviewed and
+its citations checked, per workspace, and a subject expert still has to review
+the demo content. Phase 2 has a read-only publication catalog on synthetic
+records. The next slice is an importer for metadata files with source
+snapshots, tested on fixtures; running it on real metadata needs the
+maintainer's authorization and a deployment that is not this repository. See
+[docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

@@ -26,7 +26,12 @@ form of this page.
 | See the edit history of a concept | yes | yes | yes | yes | no |
 | Create a lesson, publish a new version, delete a lesson | if designated curator | if designated curator | yes | if designated curator | never |
 | See the list of versions of a lesson | yes | yes | yes | yes | on shared lessons |
-| Edit memberships and learning paths | not in this release | | | | |
+| See the member list of the workspace | yes | yes | yes | yes | never |
+| Designate reviewers and curators | yes | yes | yes | never | never |
+| Read the publication catalog | yes | yes | yes | yes | only records shared with guests |
+| Add, correct or review publication records | not in this release | | | | |
+| Create, edit or delete learning paths | if designated curator | if designated curator | yes | if designated curator | never |
+| Edit memberships and roles | not in this release | | | | |
 
 Notes:
 
@@ -37,8 +42,9 @@ Notes:
 - Curating (writing concepts and links, `can_curate`) and reviewing
   (`can_review`) are separate designations. The PI holds both by role.
 - Reviewing is a scientific responsibility. The PI reviews by role; anyone else
-  needs the per-workspace reviewer designation (`can_review`), which has no
-  screen yet. A reviewer can only review records they can read, so a restricted
+  needs the per-workspace reviewer designation (`can_review`), given in
+  Settings by the owner, an admin or the PI. Designating yourself is allowed
+  and recorded in the audit log. A reviewer can only review records they can read, so a restricted
   project's records are reviewed by its own members.
 - "Student", "postdoc" and similar are descriptions on a profile, not roles.
 

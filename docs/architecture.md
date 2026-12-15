@@ -188,6 +188,16 @@ deliberate product decision (see `docs/policies/privacy-and-fair-use.md`).
   record's status appears. Times are printed in UTC and labelled as such.
 - **Authoring.** Curators add a concept from Learn and edit it, its links and
   its history on the concept's own page (`/learn/concepts/{id}`).
+- **Settings.** The member list of the workspace and, for the owner, an admin
+  or the PI, checkboxes that designate reviewers and curators
+  (`app.set_member_rights`, ADR 0012).
+- **History.** A read-only catalog of bibliographic records per workspace
+  (`publications`, `publication_authors`), works per year counted once per
+  work, and a page per record. Synthetic records only (ADR 0014).
+- **Learning paths.** Curators create, reorder and delete paths; a path is
+  saved as a whole with a version number (ADR 0013).
+- **Formulas.** Lesson Markdown typesets `$...$` and `$$...$$` with KaTeX, and
+  the lesson form previews each section.
 - **Lesson authoring.** A form for a new lesson on a concept's page and an
   edit form on each lesson (`/learn/lessons/{slug}/edit`); the lesson page
   lists its versions.

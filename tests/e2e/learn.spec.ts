@@ -45,7 +45,7 @@ test.describe('modules that are not built', () => {
   test('are labelled as planned instead of pretending to work', async ({ page }) => {
     await signIn(page, demo.northStudent);
     const nav = page.getByRole('navigation', { name: 'Modules' });
-    for (const name of ['History', 'Projects', 'Library', 'Compute', 'Team', 'Assistant', 'Settings']) {
+    for (const name of ['Projects', 'Library', 'Compute', 'Team', 'Assistant']) {
       await expect(nav.getByRole('link', { name: new RegExp(`^${name}\\s*Planned$`) })).toBeVisible();
     }
     await nav.getByRole('link', { name: /Compute/ }).click();
