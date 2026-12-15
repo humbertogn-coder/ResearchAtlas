@@ -7,8 +7,9 @@ topics such as electrolytes, interphases, lithium metal and lithium-sulfur. The
 content is general teaching material. It does not describe the work or results
 of any research group.
 
-The four lessons added in sprint 8 (solvation shells, SEI growth,
-lithium–sulfur capacity, oxygen evolution) were chosen and ordered by a private
+The lessons added in sprints 8 and 9 (solvation shells, SEI growth,
+lithium–sulfur capacity, oxygen evolution, electrolyte reduction order, Sand's
+time, Marcus electron transfer, vibrational spectra) were chosen and ordered by a private
 analysis of which topics recur most in a real group's recent publications (ADR
 0015). That analysis and its sources stay outside this repository. The lessons
 use no text, data, figures or results from those publications, and cite only

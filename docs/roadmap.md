@@ -170,7 +170,7 @@ Delivered:
   account, with the address taken from a trusted proxy header when configured.
 - Learning paths can be created, reordered and deleted in the app (ADR 0013).
 
-## Sprint 8 (this delivery)
+## Sprint 8
 
 Goal: put the teaching content where the group's recent work is.
 
@@ -186,6 +186,22 @@ Delivered:
 - Topic choice and order come from a private, recency-weighted analysis of a
   real publication list kept outside the repository (ADR 0015). The lessons
   contain no text, data, figures or results from those publications.
+
+## Sprint 9 (this delivery)
+
+Goal: the next four topics of the same ranking (ADR 0015).
+
+Delivered:
+
+- Four lessons, each with a tested Python example: ranking electrolyte
+  components by reduction potential and counting transferred electrons;
+  Sand's time and the limiting current for lithium deposition; Marcus
+  electron transfer and hopping mobility; vibrational spectra from the
+  velocity autocorrelation of a trajectory.
+- Two concepts (electron transfer and Marcus theory; vibrational spectra from
+  simulations) and seven links: 48 concepts, 83 links, 19 lessons.
+- The battery-interface path grows to six steps and the simulation-methods
+  path to nine.
 
 ## Remaining phase 1 work
 

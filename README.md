@@ -47,11 +47,12 @@ university or research group.
 - **Learning paths**: curators create, reorder and delete paths of lessons.
 - **Settings**: the member list of a workspace, and designation of reviewers
   and curators by the owner, an admin or the PI.
-- **Demo teaching content**: 46 concepts and 15 lessons on the simulation
+- **Demo teaching content**: 48 concepts and 19 lessons on the simulation
   methods of a computational materials group (electronic structure, molecular
   dynamics, kinetic Monte Carlo, machine-learned potentials, continuum models,
-  electrochemistry) and on battery interfaces, lithium–sulfur cells and
-  electrocatalysis, with three learning paths.
+  electrochemistry, electron transfer, simulated spectra) and on battery
+  interfaces, lithium deposition, lithium–sulfur cells and electrocatalysis,
+  with three learning paths.
 - **Citation checks**: next to each reference of a lesson, a reviewer records
   that it was compared with its source, or reports a problem with it. Readers
   see the state, who recorded it and when. A lesson cannot declare its own
