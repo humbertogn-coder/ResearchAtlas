@@ -13,6 +13,7 @@ import {
   unlockedBy,
   type EntityType,
   type GraphNeighborhood,
+  type Lang,
   type GraphNode,
   type ProgressStatus,
 } from '@research-atlas/domain';
@@ -20,6 +21,97 @@ import { EmptyState, ProgressPill, ReviewNote, Tag } from '../ui/status';
 import { GraphCanvas } from './graph-canvas';
 
 type View = 'map' | 'list';
+
+const TEXT = {
+  en: {
+    centeredOn: 'Centered on',
+    allConcepts: 'All concepts',
+    reach: 'Reach',
+    reachValue: (value: '1' | '2') => (value === '1' ? '1 link away' : '2 links away'),
+    view: 'View',
+    map: 'Map',
+    list: 'List',
+    filterByType: 'Filter by type',
+    show: 'Show',
+    topic: 'Topic',
+    any: 'Any',
+    truncated: (n: number) => `Showing the first ${n} concepts. Center the map on a concept to see a complete neighborhood.`,
+    noneShared: 'No concepts are shared with you here',
+    noneMatch: 'No concepts match these filters',
+    noneSharedHelp: 'Concepts appear when a workspace curator adds them and shares them with your role.',
+    noneMatchHelp: 'Clear the filters to see the whole neighborhood again.',
+    caption: 'Concepts in this neighborhood, ordered from foundations to advanced topics',
+    concept: 'Concept',
+    type: 'Type',
+    requires: 'Requires',
+    lessons: 'Lessons',
+    mapCenter: 'map center',
+    noPrerequisite: 'No prerequisite',
+    prerequisitesOnly: 'Prerequisite links only',
+    clearFilters: 'Clear filters',
+    noLessonYet: 'No lesson yet',
+    details: 'Concept details',
+    selectHint: (onMap: boolean) =>
+      `Select a concept ${onMap ? 'on the map' : 'in the list'} to see what it requires, what it leads to and which lessons teach it.`,
+    close: 'Close concept details',
+    noPrerequisiteHere: 'No prerequisite in this neighborhood.',
+    leadsTo: 'Leads to',
+    leadsToNone: 'Nothing in this neighborhood builds on it yet.',
+    otherLinks: 'Other links',
+    lessonsNone: 'No lesson teaches this concept yet.',
+    sharedWith: (who: string) => `Shared with: ${who}`,
+    demoRecord: 'Synthetic demo record',
+    center: 'Center the map here',
+    edit: 'Edit concept and links',
+    open: 'Open concept page',
+    types: entityTypeLabels as Partial<Record<EntityType, string>>,
+  },
+  es: {
+    centeredOn: 'Centrado en',
+    allConcepts: 'Todos los conceptos',
+    reach: 'Alcance',
+    reachValue: (value: '1' | '2') => (value === '1' ? 'A 1 enlace' : 'A 2 enlaces'),
+    view: 'Vista',
+    map: 'Mapa',
+    list: 'Lista',
+    filterByType: 'Filtrar por tipo',
+    show: 'Mostrar',
+    topic: 'Tema',
+    any: 'Cualquiera',
+    truncated: (n: number) => `Se muestran los primeros ${n} conceptos. Centra el mapa en un concepto para ver un vecindario completo.`,
+    noneShared: 'No hay conceptos compartidos contigo aquí',
+    noneMatch: 'Ningún concepto coincide con estos filtros',
+    noneSharedHelp: 'Los conceptos aparecen cuando un curador del espacio los agrega y los comparte con tu rol.',
+    noneMatchHelp: 'Quita los filtros para volver a ver todo el vecindario.',
+    caption: 'Conceptos de este vecindario, de los fundamentos a los temas avanzados',
+    concept: 'Concepto',
+    type: 'Tipo',
+    requires: 'Requiere',
+    lessons: 'Lecciones',
+    mapCenter: 'centro del mapa',
+    noPrerequisite: 'Sin requisitos',
+    prerequisitesOnly: 'Solo enlaces de requisito',
+    clearFilters: 'Quitar los filtros',
+    noLessonYet: 'Aún sin lección',
+    details: 'Detalles del concepto',
+    selectHint: (onMap: boolean) =>
+      `Elige un concepto ${onMap ? 'en el mapa' : 'en la lista'} para ver qué requiere, a qué lleva y qué lecciones lo enseñan.`,
+    close: 'Cerrar los detalles del concepto',
+    noPrerequisiteHere: 'No tiene requisitos en este vecindario.',
+    leadsTo: 'Lleva a',
+    leadsToNone: 'Todavía nada en este vecindario se apoya en él.',
+    otherLinks: 'Otros enlaces',
+    lessonsNone: 'Todavía ninguna lección enseña este concepto.',
+    sharedWith: (who: string) => `Compartido con: ${who}`,
+    demoRecord: 'Registro sintético de demostración',
+    center: 'Centrar el mapa aquí',
+    edit: 'Editar el concepto y sus enlaces',
+    open: 'Abrir la página del concepto',
+    types: { concept: 'Concepto', method: 'Método', software: 'Software y herramientas', material: 'Material o sistema' } as Partial<
+      Record<EntityType, string>
+    >,
+  },
+};
 type Reach = '1' | '2' | 'all';
 
 interface LearnExplorerProps {
@@ -31,6 +123,7 @@ interface LearnExplorerProps {
   reach: Reach;
   /** Show the curator entry points. The server decides what a curator may do. */
   canCurate: boolean;
+  lang?: Lang;
 }
 
 function nodeProgress(node: GraphNode, lessonProgress: Record<string, ProgressStatus>): ProgressStatus | 'no_lesson' {
@@ -41,7 +134,8 @@ function nodeProgress(node: GraphNode, lessonProgress: Record<string, ProgressSt
   return 'not_started';
 }
 
-export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, canCurate }: LearnExplorerProps) {
+export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, canCurate, lang = 'en' }: LearnExplorerProps) {
+  const t = TEXT[lang];
   const router = useRouter();
   const [types, setTypes] = useState<EntityType[]>([]);
   const [tag, setTag] = useState('');
@@ -99,7 +193,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <div>
           <label htmlFor="focus-select" className="block text-sm font-medium">
-            Centered on
+            {t.centeredOn}
           </label>
           <select
             id="focus-select"
@@ -107,7 +201,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
             value={reach === 'all' ? '' : (graph.focus ?? '')}
             onChange={(event) => navigate({ focus: event.target.value || null, reach: event.target.value ? (reach === 'all' ? '2' : reach) : 'all' })}
           >
-            <option value="">All concepts</option>
+            <option value="">{t.allConcepts}</option>
             {concepts.map((concept) => (
               <option key={concept.id} value={concept.id}>
                 {concept.title}
@@ -117,7 +211,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
         </div>
 
         <fieldset disabled={reach === 'all'}>
-          <legend className="text-sm font-medium">Reach</legend>
+          <legend className="text-sm font-medium">{t.reach}</legend>
           <div className="mt-1 flex gap-1">
             {(['1', '2'] as const).map((value) => (
               <button
@@ -127,13 +221,13 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
                 aria-pressed={reach === value}
                 onClick={() => navigate({ reach: value })}
               >
-                {value === '1' ? '1 link away' : '2 links away'}
+                {t.reachValue(value)}
               </button>
             ))}
           </div>
         </fieldset>
 
-        <div role="group" aria-label="View" className="ml-auto flex gap-1">
+        <div role="group" aria-label={t.view} className="ml-auto flex gap-1">
           {(['map', 'list'] as const).map((value) => (
             <button
               key={value}
@@ -142,7 +236,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
               aria-pressed={view === value}
               onClick={() => navigate({ view: value })}
             >
-              {value === 'map' ? 'Map' : 'List'}
+              {value === 'map' ? t.map : t.list}
             </button>
           ))}
         </div>
@@ -150,9 +244,9 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
         <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <legend className="sr-only">Filter by type</legend>
+          <legend className="sr-only">{t.filterByType}</legend>
           <span className="text-muted" aria-hidden="true">
-            Show
+            {t.show}
           </span>
           {availableTypes.map((type) => (
             <label key={type} className="inline-flex items-center gap-1.5">
@@ -165,14 +259,14 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
                   setTypes(next.length === availableTypes.length ? [] : next);
                 }}
               />
-              {entityTypeLabels[type] ?? type}
+              {t.types[type] ?? type}
             </label>
           ))}
         </fieldset>
         <label className="inline-flex items-center gap-2">
-          <span className="text-muted">Topic</span>
+          <span className="text-muted">{t.topic}</span>
           <select className="field w-auto" value={tag} onChange={(event) => setTag(event.target.value)}>
-            <option value="">Any</option>
+            <option value="">{t.any}</option>
             {availableTags.map((value) => (
               <option key={value} value={value}>
                 {value}
@@ -182,7 +276,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
         </label>
         <label className="inline-flex items-center gap-1.5">
           <input type="checkbox" checked={prerequisitesOnly} onChange={(event) => setPrerequisitesOnly(event.target.checked)} />
-          Prerequisite links only
+          {t.prerequisitesOnly}
         </label>
         {hasFilters ? (
           <button
@@ -194,24 +288,22 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
               setPrerequisitesOnly(false);
             }}
           >
-            Clear filters
+            {t.clearFilters}
           </button>
         ) : null}
       </div>
 
       {graph.truncated ? (
         <p className="mt-3 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn">
-          Showing the first {graph.nodes.length} concepts. Center the map on a concept to see a complete neighborhood.
+          {t.truncated(graph.nodes.length)}
         </p>
       ) : null}
 
       <div className="mt-4 grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
           {filtered.nodes.length === 0 ? (
-            <EmptyState title={graph.nodes.length === 0 ? 'No concepts are shared with you here' : 'No concepts match these filters'}>
-              {graph.nodes.length === 0
-                ? 'Concepts appear when a workspace curator adds them and shares them with your role.'
-                : 'Clear the filters to see the whole neighborhood again.'}
+            <EmptyState title={graph.nodes.length === 0 ? t.noneShared : t.noneMatch}>
+              {graph.nodes.length === 0 ? t.noneSharedHelp : t.noneMatchHelp}
             </EmptyState>
           ) : view === 'map' ? (
             <GraphCanvas
@@ -221,26 +313,27 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
               selectedId={selected?.id ?? null}
               progressByNode={progressByNode}
               onSelect={setSelectedId}
+              lang={lang}
             />
           ) : (
             <div className="overflow-x-auto rounded-lg border border-line bg-surface">
               <table className="w-full min-w-[640px] text-left text-sm" data-testid="concept-list">
                 <caption className="sr-only">
-                  Concepts in this neighborhood, ordered from foundations to advanced topics
+                  {t.caption}
                 </caption>
                 <thead className="border-b border-line-strong text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-2.5 font-medium">
-                      Concept
+                      {t.concept}
                     </th>
                     <th scope="col" className="px-4 py-2.5 font-medium">
-                      Type
+                      {t.type}
                     </th>
                     <th scope="col" className="px-4 py-2.5 font-medium">
-                      Requires
+                      {t.requires}
                     </th>
                     <th scope="col" className="px-4 py-2.5 font-medium">
-                      Lessons
+                      {t.lessons}
                     </th>
                   </tr>
                 </thead>
@@ -254,11 +347,11 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
                           <button type="button" className="link text-left font-medium" onClick={() => setSelectedId(node.id)}>
                             {node.title}
                           </button>
-                          {node.id === graph.focus ? <span className="ml-2 text-xs text-muted">map center</span> : null}
+                          {node.id === graph.focus ? <span className="ml-2 text-xs text-muted">{t.mapCenter}</span> : null}
                         </th>
-                        <td className="px-4 py-3 align-top text-muted">{entityTypeLabels[node.type] ?? node.type}</td>
+                        <td className="px-4 py-3 align-top text-muted">{t.types[node.type] ?? node.type}</td>
                         <td className="px-4 py-3 align-top">
-                          {requires.length ? requires.map((link) => link.node.title).join('; ') : <span className="text-muted">No prerequisite</span>}
+                          {requires.length ? requires.map((link) => link.node.title).join('; ') : <span className="text-muted">{t.noPrerequisite}</span>}
                         </td>
                         <td className="px-4 py-3 align-top">
                           {node.lessons.length ? (
@@ -268,12 +361,12 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
                                   <Link href={`/learn/lessons/${lesson.slug}`} className="link">
                                     {lesson.title}
                                   </Link>
-                                  {progress !== 'no_lesson' ? <ProgressPill status={lessonProgress[lesson.id] ?? 'not_started'} /> : null}
+                                  {progress !== 'no_lesson' ? <ProgressPill status={lessonProgress[lesson.id] ?? 'not_started'} lang={lang} /> : null}
                                 </li>
                               ))}
                             </ul>
                           ) : (
-                            <span className="text-muted">No lesson yet</span>
+                            <span className="text-muted">{t.noLessonYet}</span>
                           )}
                         </td>
                       </tr>
@@ -285,7 +378,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
           )}
         </div>
 
-        <aside aria-label="Concept details" className="min-w-0">
+        <aside aria-label={t.details} className="min-w-0">
           {selected ? (
             <ConceptDetail
               node={selected}
@@ -293,6 +386,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
               isFocus={selected.id === graph.focus && reach !== 'all'}
               lessonProgress={lessonProgress}
               canCurate={canCurate}
+              lang={lang}
               headingRef={detailRef}
               onSelect={setSelectedId}
               onCenter={() => navigate({ focus: selected.id, reach: reach === 'all' ? '2' : reach })}
@@ -300,8 +394,7 @@ export function LearnExplorer({ graph, concepts, lessonProgress, view, reach, ca
             />
           ) : (
             <div className="rounded-lg border border-dashed border-line-strong px-4 py-6 text-sm text-muted">
-              Select a concept {view === 'map' ? 'on the map' : 'in the list'} to see what it requires, what it leads to and
-              which lessons teach it.
+              {t.selectHint(view === 'map')}
             </div>
           )}
         </aside>
@@ -316,13 +409,15 @@ interface ConceptDetailProps {
   isFocus: boolean;
   lessonProgress: Record<string, ProgressStatus>;
   canCurate: boolean;
+  lang: Lang;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onSelect: (id: string) => void;
   onCenter: () => void;
   onClose: () => void;
 }
 
-function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headingRef, onSelect, onCenter, onClose }: ConceptDetailProps) {
+function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, lang, headingRef, onSelect, onCenter, onClose }: ConceptDetailProps) {
+  const t = TEXT[lang];
   const requires = prerequisitesOf(node.id, graph);
   const leadsTo = unlockedBy(node.id, graph);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -346,11 +441,11 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
         <h3 ref={headingRef} tabIndex={-1} className="text-lg leading-snug font-semibold outline-none">
           {node.title}
         </h3>
-        <button type="button" className="btn btn-quiet -mt-1 -mr-2" aria-label="Close concept details" onClick={onClose}>
+        <button type="button" className="btn btn-quiet -mt-1 -mr-2" aria-label={t.close} onClick={onClose}>
           <span aria-hidden="true">✕</span>
         </button>
       </div>
-      <p className="mt-0.5 text-sm text-muted">{entityTypeLabels[node.type] ?? node.type}</p>
+      <p className="mt-0.5 text-sm text-muted">{t.types[node.type] ?? node.type}</p>
       <p className="mt-3 text-[0.95rem]">{node.summary}</p>
       {node.tags.length ? (
         <p className="mt-3 flex flex-wrap gap-1.5">
@@ -360,7 +455,7 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
         </p>
       ) : null}
 
-      <DetailList title="Requires" empty="No prerequisite in this neighborhood.">
+      <DetailList title={t.requires} empty={t.noPrerequisiteHere}>
         {requires.map((link) => (
           <li key={link.node.id}>
             <button type="button" className="link text-left" onClick={() => onSelect(link.node.id)}>
@@ -371,7 +466,7 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
         ))}
       </DetailList>
 
-      <DetailList title="Leads to" empty="Nothing in this neighborhood builds on it yet.">
+      <DetailList title={t.leadsTo} empty={t.leadsToNone}>
         {leadsTo.map((link) => (
           <li key={link.node.id}>
             <button type="button" className="link text-left" onClick={() => onSelect(link.node.id)}>
@@ -382,7 +477,7 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
       </DetailList>
 
       {otherLinks.length ? (
-        <DetailList title="Other links" empty="">
+        <DetailList title={t.otherLinks} empty="">
           {otherLinks.map(({ edge, source, target }) => (
             <li key={edge.id}>
               {source.title} {relationTypeLabels[edge.type]} {target.title}.
@@ -392,13 +487,13 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
         </DetailList>
       ) : null}
 
-      <DetailList title="Lessons" empty="No lesson teaches this concept yet.">
+      <DetailList title={t.lessons} empty={t.lessonsNone}>
         {node.lessons.map((lesson) => (
           <li key={lesson.id} className="flex flex-wrap items-center gap-2">
             <Link href={`/learn/lessons/${lesson.slug}`} className="link">
               {lesson.title}
             </Link>
-            <ProgressPill status={lessonProgress[lesson.id] ?? 'not_started'} />
+            <ProgressPill status={lessonProgress[lesson.id] ?? 'not_started'} lang={lang} />
           </li>
         ))}
       </DetailList>
@@ -407,17 +502,17 @@ function ConceptDetail({ node, graph, isFocus, lessonProgress, canCurate, headin
         <p>
           <ReviewNote status={node.reviewStatus} reviewedAt={node.reviewedAt} reviewedByName={node.reviewedByName} />
         </p>
-        <p className="text-xs text-muted">Shared with: {accessLevelLabels[node.access].toLowerCase()}</p>
-        {node.isDemo ? <p className="text-xs text-muted">Synthetic demo record</p> : null}
+        <p className="text-xs text-muted">{t.sharedWith(accessLevelLabels[node.access].toLowerCase())}</p>
+        {node.isDemo ? <p className="text-xs text-muted">{t.demoRecord}</p> : null}
       </div>
 
       {isFocus ? null : (
         <button type="button" className="btn mt-4 w-full" onClick={onCenter}>
-          Center the map here
+          {t.center}
         </button>
       )}
       <Link href={`/learn/concepts/${node.id}`} className="link mt-3 block text-sm">
-        {canCurate ? 'Edit concept and links' : 'Open concept page'}
+        {canCurate ? t.edit : t.open}
       </Link>
     </div>
   );

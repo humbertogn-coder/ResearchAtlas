@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { workspaceRoleLabels, type WorkspaceRole } from '@research-atlas/domain';
+import { LANG_COOKIE, workspaceRoleLabels, type Lang, type WorkspaceRole } from '@research-atlas/domain';
+import { uiText } from '@/lib/ui-text';
 import { modules } from '@/lib/modules';
 import { Popover } from '../ui/popover';
 
@@ -18,18 +19,20 @@ interface AppShellProps {
   user: { displayName: string; email: string };
   memberships: ShellMembership[];
   activeWorkspaceId: string | null;
+  lang: Lang;
   children: ReactNode;
 }
 
-export function AppShell({ user, memberships, activeWorkspaceId, children }: AppShellProps) {
+export function AppShell({ user, memberships, activeWorkspaceId, lang, children }: AppShellProps) {
   const pathname = usePathname();
+  const text = uiText[lang].shell;
   const [navOpen, setNavOpen] = useState(false);
   const active = memberships.find((m) => m.workspaceId === activeWorkspaceId) ?? null;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[224px_minmax(0,1fr)]">
       <a href="#main" className="skip-link">
-        Skip to content
+        {text.skip}
       </a>
 
       <aside
@@ -56,15 +59,15 @@ export function AppShell({ user, memberships, activeWorkspaceId, children }: App
                         : 'border-transparent text-ink hover:bg-sunken'
                     }`}
                   >
-                    <span>{module.label}</span>
-                    {module.status === 'planned' ? <span className="text-xs font-normal text-muted">Planned</span> : null}
+                    <span>{text.modules[module.key] ?? module.label}</span>
+                    {module.status === 'planned' ? <span className="text-xs font-normal text-muted">{text.planned}</span> : null}
                   </Link>
                 </li>
               );
             })}
           </ul>
           <Link href="/search" onClick={() => setNavOpen(false)} className="mt-2 block rounded-md px-3 py-2 text-[0.95rem] hover:bg-sunken sm:hidden">
-            Search
+            {text.search}
           </Link>
         </nav>
       </aside>
@@ -75,14 +78,15 @@ export function AppShell({ user, memberships, activeWorkspaceId, children }: App
             type="button"
             className="btn btn-quiet lg:hidden"
             aria-expanded={navOpen}
-            aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
+            aria-label={navOpen ? text.closeNav : text.openNav}
             onClick={() => setNavOpen((value) => !value)}
           >
             <span aria-hidden="true">{navOpen ? '✕' : '☰'}</span>
           </button>
           <WorkspaceSwitcher memberships={memberships} active={active} />
-          <SearchBox />
+          <SearchBox lang={lang} />
           <div className="ml-auto flex items-center gap-1">
+            <LanguageSwitch lang={lang} />
             <ThemeToggle />
             <Popover label="Notifications" trigger={<BellIcon />}>
               <div className="px-2 py-3 text-sm">
@@ -174,7 +178,7 @@ function WorkspaceSwitcher({ memberships, active }: { memberships: ShellMembersh
   );
 }
 
-function SearchBox() {
+function SearchBox({ lang }: { lang: Lang }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -193,7 +197,7 @@ function SearchBox() {
   return (
     <form action="/search" role="search" className="hidden min-w-0 flex-1 sm:block sm:max-w-sm">
       <label htmlFor="global-search" className="sr-only">
-        Search this workspace
+        {lang === 'es' ? 'Buscar en este espacio de trabajo' : 'Search this workspace'}
       </label>
       <input
         ref={inputRef}
@@ -202,10 +206,42 @@ function SearchBox() {
         type="search"
         minLength={2}
         maxLength={120}
-        placeholder="Search concepts and lessons (press /)"
+        placeholder={lang === 'es' ? 'Buscar conceptos y lecciones (tecla /)' : 'Search concepts and lessons (press /)'}
         className="field"
       />
     </form>
+  );
+}
+
+/**
+ * Switches the interface and lesson language between English and Spanish.
+ * The choice is kept in a cookie and the page is re-rendered on the server.
+ */
+function LanguageSwitch({ lang }: { lang: Lang }) {
+  const router = useRouter();
+  const text = uiText[lang].shell;
+  const next: Lang = lang === 'en' ? 'es' : 'en';
+  function toggle() {
+    document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+    document.documentElement.lang = next;
+    router.refresh();
+  }
+  return (
+    <button
+      type="button"
+      className="btn btn-quiet text-sm font-semibold"
+      onClick={toggle}
+      aria-label={`${text.switchToShort}, ${text.switchTo}`}
+      title={text.switchTo}
+      data-testid="language-switch"
+      lang={next}
+    >
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" className="mr-1">
+        <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
+        <path d="M1.5 8h13M8 1.5c2 2 2 11 0 13M8 1.5c-2 2-2 11 0 13" fill="none" stroke="currentColor" strokeWidth="1.1" />
+      </svg>
+      {text.switchToShort}
+    </button>
   );
 }
 

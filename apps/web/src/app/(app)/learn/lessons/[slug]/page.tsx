@@ -4,19 +4,25 @@ import { notFound } from 'next/navigation';
 import {
   UNCHECKED_REFERENCE,
   accessLevelLabels,
-  reviewStatusLabels,
+  lessonLevelLabels,
+  localizeLesson,
+  splitSectionParts,
   summarizeReferenceChecks,
+  type Lang,
 } from '@research-atlas/domain';
 import { LessonProgress } from '@/components/learn/lesson-progress';
+import { LevelBadge } from '@/components/learn/level-badge';
 import { ReferenceCheckControl } from '@/components/learn/reference-check-control';
 import { ReviewControl } from '@/components/learn/review-control';
 import { Markdown } from '@/components/learn/markdown';
 import { ProgressPill, ReviewNote } from '@/components/ui/status';
 import { formatTimestamp } from '@/lib/format';
+import { outdatedTranslationNote, reviewStatusLabel, uiText } from '@/lib/ui-text';
 import { LessonWidget } from '@/components/widgets/registry';
 import { requireContext } from '@/server/context';
 import { asUser } from '@/server/db';
-import { getLesson } from '@/server/repos/lessons';
+import { getLang } from '@/server/lang';
+import { getLesson, listLessons } from '@/server/repos/lessons';
 import { listLessonVersions } from '@/server/repos/lesson-authoring';
 import { listReferenceCheckHistory } from '@/server/repos/reference-checks';
 import { listReviewHistory } from '@/server/repos/reviews';
@@ -40,8 +46,13 @@ async function loadLesson(slug: string) {
       const history = await listReviewHistory(db, workspace.workspaceId, 'lesson', lesson.id);
       const checkHistory = (await listReferenceCheckHistory(db, workspace.workspaceId, lesson.id)) ?? [];
       const versions = (await listLessonVersions(db, workspace.workspaceId, lesson.id)) ?? [];
+      // Other lessons on the same concept, usually the same topic at another level.
+      const siblings = (await listLessons(db, workspace.workspaceId)).filter(
+        (other) => other.concept.id === lesson.concept.id && other.id !== lesson.id,
+      );
       return {
         lesson,
+        siblings,
         history,
         checkHistory,
         versions,
@@ -56,13 +67,21 @@ async function loadLesson(slug: string) {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const loaded = await loadLesson((await params).slug);
-  return { title: loaded?.lesson.title ?? 'Lesson not found' };
+  const lang = await getLang();
+  if (!loaded) return { title: lang === 'es' ? 'Lección no encontrada' : 'Lesson not found' };
+  return { title: localizeLesson(loaded.lesson, lang).title };
 }
 
 export default async function LessonPage({ params }: { params: Params }) {
   const loaded = await loadLesson((await params).slug);
   if (!loaded) notFound();
-  const { lesson, history, checkHistory, versions, canReview, canCurate, isGuest } = loaded;
+  const lang = await getLang();
+  const text = uiText[lang].lesson;
+  const { lesson, siblings, history, checkHistory, versions, canReview, canCurate, isGuest } = loaded;
+  const content = localizeLesson(lesson, lang);
+  // The language of the text actually shown, for screen readers and hyphenation.
+  const contentLang: Lang = content.status === 'translated' || content.status === 'outdated' ? 'es' : 'en';
+  const conceptTitle = lang === 'es' ? (lesson.concept.titleEs ?? lesson.concept.title) : lesson.concept.title;
   const references = lesson.body.references;
   const citations = summarizeReferenceChecks(references.map((reference) => reference.id), lesson.referenceChecks);
   const citationNumber = new Map(references.map((reference, index) => [reference.id, index + 1]));
@@ -78,69 +97,91 @@ export default async function LessonPage({ params }: { params: Params }) {
     .join(' ');
 
   const sections = [
-    { id: 'concept', label: 'Concept' },
-    { id: 'theory', label: 'Theory' },
-    { id: 'code', label: 'Code' },
-    { id: 'example', label: 'Example' },
-    ...(lesson.widgetKey ? [{ id: 'try-it', label: 'Try it' }] : []),
-    { id: 'references', label: 'References' },
+    { id: 'concept', label: text.sections.concept },
+    { id: 'theory', label: text.sections.theory },
+    { id: 'code', label: text.sections.code },
+    { id: 'example', label: text.sections.example },
+    ...(lesson.widgetKey ? [{ id: 'try-it', label: text.sections.tryIt }] : []),
+    { id: 'references', label: text.sections.references },
   ];
 
   return (
     <div className="mx-auto grid max-w-[72rem] gap-10 xl:grid-cols-[minmax(0,1fr)_17rem]">
-      <article className="min-w-0">
-        <nav aria-label="Breadcrumb" className="text-sm text-muted">
+      <article className="min-w-0" lang={contentLang}>
+        <nav aria-label={lang === 'es' ? 'Ruta de navegación' : 'Breadcrumb'} className="text-sm text-muted" lang={lang}>
           <Link href="/learn" className="link">
-            Learn
+            {text.breadcrumb}
           </Link>{' '}
-          / <span>{lesson.concept.title}</span>
+          / <span>{conceptTitle}</span>
         </nav>
         <header className="mt-3 max-w-[68ch]">
-          <h1 className="font-serif text-[2.1rem] leading-tight font-semibold">{lesson.title}</h1>
-          <p className="mt-3 text-lg text-muted">{lesson.summary}</p>
-          <p className="mt-3 text-sm text-muted">
-            {lesson.level[0]!.toUpperCase() + lesson.level.slice(1)} lesson, about {lesson.estimatedMinutes} minutes. Version{' '}
-            {lesson.version}.
+          <h1 className="font-serif text-[2.1rem] leading-tight font-semibold">{content.title}</h1>
+          <p className="mt-3 text-lg text-muted">{content.summary}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted" lang={lang}>
+            <LevelBadge level={lesson.level} lang={lang} />
+            <span>{text.facts(lessonLevelLabels[lang][lesson.level], lesson.estimatedMinutes, lesson.version)}</span>
           </p>
+          {lang === 'es' && content.status === 'missing' ? (
+            <p className="mt-3 rounded-md border border-line bg-sunken px-3 py-2 text-sm" lang="es" data-testid="translation-note">
+              {text.translationMissing}
+            </p>
+          ) : null}
+          {content.status === 'outdated' && content.basedOnVersion !== null ? (
+            <p className="mt-3 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn" lang="es" data-testid="translation-note">
+              {outdatedTranslationNote(content.basedOnVersion, lesson.version)}
+            </p>
+          ) : null}
+          {siblings.length > 0 ? (
+            <div className="mt-4 rounded-md border border-line px-3 py-2 text-sm" lang={lang} data-testid="other-levels">
+              <span className="font-medium">{text.otherLevels}:</span>
+              <ul className="mt-1 space-y-1">
+                {siblings.map((other) => (
+                  <li key={other.id} className="flex flex-wrap items-center gap-2">
+                    <LevelBadge level={other.level} lang={lang} />
+                    <Link href={`/learn/lessons/${other.slug}`} className="link">
+                      {lang === 'es' && other.es ? other.es.title : other.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {lesson.reviewStatus === 'reviewed' ? (
-            <p className="mt-4 rounded-md border border-ok bg-ok-soft px-3 py-2 text-sm text-ok" data-testid="review-banner">
-              <ReviewNote status="reviewed" reviewedAt={lesson.reviewedAt} reviewedByName={lesson.reviewedByName} />
-              <span className="block">
-                The review covers version {lesson.reviewedVersion} of this lesson
-                {lesson.isDemo ? '. In this demo workspace it was recorded by a demo account, not by a subject expert' : ''}.
-              </span>
+            <p className="mt-4 rounded-md border border-ok bg-ok-soft px-3 py-2 text-sm text-ok" data-testid="review-banner" lang={lang}>
+              <ReviewNote status="reviewed" reviewedAt={lesson.reviewedAt} reviewedByName={lesson.reviewedByName} lang={lang} />
+              <span className="block">{text.reviewCovers(lesson.reviewedVersion ?? lesson.version, lesson.isDemo)}</span>
             </p>
           ) : (
-            <p className="mt-4 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn" data-testid="review-banner">
-              <strong className="font-semibold">{reviewStatusLabels[lesson.reviewStatus]}.</strong> No reviewer has checked
-              this lesson yet{lesson.isDemo ? '. It was written as demo content' : ''}. Verify anything you intend to rely
-              on.
+            <p className="mt-4 rounded-md border border-warn bg-warn-soft px-3 py-2 text-sm text-warn" data-testid="review-banner" lang={lang}>
+              <strong className="font-semibold">{reviewStatusLabel(lesson.reviewStatus, lang)}.</strong> {text.notReviewed(lesson.isDemo)}
             </p>
           )}
         </header>
 
         <section aria-labelledby="objectives" className="mt-8 max-w-[68ch]">
-          <h2 id="objectives" className="text-base font-semibold">
-            After this lesson you can
+          <h2 id="objectives" className="text-base font-semibold" lang={lang}>
+            {text.objectives}
           </h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">
-            {lesson.body.objectives.map((objective) => (
+            {content.objectives.map((objective) => (
               <li key={objective}>{objective}</li>
             ))}
           </ul>
         </section>
 
-        <LessonSection id="concept" title="Concept">
-          <Markdown>{lesson.body.concept}</Markdown>
+        <LessonSection id="concept" title={text.sections.concept} lang={lang}>
+          <SectionText markdown={content.concept} lang={lang} />
         </LessonSection>
 
-        <LessonSection id="theory" title="Theory">
-          <Markdown>{lesson.body.theory}</Markdown>
-          {lesson.body.assumptions.length ? (
+        <LessonSection id="theory" title={text.sections.theory} lang={lang}>
+          <SectionText markdown={content.theory} lang={lang} />
+          {content.assumptions.length ? (
             <div className="mt-6 max-w-[68ch] border-l-[3px] border-accent pl-4">
-              <h3 className="text-base font-semibold">Assumptions in this lesson</h3>
+              <h3 className="text-base font-semibold" lang={lang}>
+                {text.assumptions}
+              </h3>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.97rem]">
-                {lesson.body.assumptions.map((assumption) => (
+                {content.assumptions.map((assumption) => (
                   <li key={assumption}>{assumption}</li>
                 ))}
               </ul>
@@ -148,28 +189,29 @@ export default async function LessonPage({ params }: { params: Params }) {
           ) : null}
         </LessonSection>
 
-        <LessonSection id="code" title="Code">
-          <Markdown>{lesson.body.code}</Markdown>
+        <LessonSection id="code" title={text.sections.code} lang={lang}>
+          <SectionText markdown={content.code} lang={lang} />
         </LessonSection>
 
-        <LessonSection id="example" title="Example">
-          <Markdown>{lesson.body.example}</Markdown>
+        <LessonSection id="example" title={text.sections.example} lang={lang}>
+          <SectionText markdown={content.example} lang={lang} />
         </LessonSection>
 
         {lesson.widgetKey ? (
-          <LessonSection id="try-it" title="Try it">
-            <LessonWidget widgetKey={lesson.widgetKey} />
+          <LessonSection id="try-it" title={text.sections.tryIt} lang={lang}>
+            <LessonWidget widgetKey={lesson.widgetKey} lang={lang} />
           </LessonSection>
         ) : null}
 
-        <LessonSection id="references" title="References">
+        <LessonSection id="references" title={text.sections.references} lang={lang}>
           {references.length === 0 ? (
-            <p className="text-muted">This lesson lists no references.</p>
+            <p className="text-muted" lang={lang}>
+              {text.noReferences}
+            </p>
           ) : (
             <>
-              <p className="max-w-[68ch] text-sm text-muted" data-testid="citation-summary">
-                {citations.confirmed} of {citations.total} citations confirmed against their source
-                {citations.problems > 0 ? `, ${citations.problems} with a reported problem` : ''}.
+              <p className="max-w-[68ch] text-sm text-muted" data-testid="citation-summary" lang={lang}>
+                {text.citationSummary(citations.confirmed, citations.total, citations.problems)}
                 {canReview
                   ? ' Confirm a citation only after comparing it with the source itself; the link next to it is the quickest way there.'
                   : ''}
@@ -210,7 +252,9 @@ export default async function LessonPage({ params }: { params: Params }) {
                           .{check.note ? ` Note: ${check.note}` : ''}
                         </span>
                       ) : (
-                        <span className="mt-0.5 block text-sm text-muted">Not yet checked against the source.</span>
+                        <span className="mt-0.5 block text-sm text-muted" lang={lang}>
+                          {text.notChecked}
+                        </span>
                       )}
                       {canReview ? (
                         <ReferenceCheckControl
@@ -247,35 +291,34 @@ export default async function LessonPage({ params }: { params: Params }) {
               ) : null}
             </>
           )}
-          <p className="mt-6 max-w-[68ch] text-sm text-muted">
-            Content license: {lesson.contentLicense} Shared with: {accessLevelLabels[lesson.access].toLowerCase()}.
+          <p className="mt-6 max-w-[68ch] text-sm text-muted" lang={lang === 'es' ? 'es' : 'en'}>
+            {text.license(lesson.contentLicense, accessLevelLabels[lesson.access].toLowerCase())}
           </p>
         </LessonSection>
       </article>
 
       <aside className="space-y-6 xl:sticky xl:top-20 xl:self-start">
         <div className="panel p-4">
-          <LessonProgress lessonId={lesson.id} initialStatus={lesson.progress} />
+          <LessonProgress lessonId={lesson.id} initialStatus={lesson.progress} lang={lang} />
           {lesson.progressDetail.lessonVersion !== null &&
           lesson.progressDetail.lessonVersion < lesson.version &&
           lesson.progress !== 'not_started' ? (
             <p className="mt-2 text-sm text-warn" data-testid="progress-version-note">
-              You worked on version {lesson.progressDetail.lessonVersion}. The lesson has changed since; this is version{' '}
-              {lesson.version}.
+              {text.progressOutdated(lesson.progressDetail.lessonVersion, lesson.version)}
             </p>
           ) : null}
         </div>
 
         <section aria-labelledby="versions-heading" data-testid="lesson-versions">
           <h2 id="versions-heading" className="text-sm font-semibold">
-            Versions
+            {lang === 'es' ? 'Versiones' : 'Versions'}
           </h2>
           <ol className="mt-2 space-y-2 text-sm">
             {versions.slice(0, 5).map((version) => (
               <li key={version.version}>
-                Version {version.version}
-                {version.version === lesson.version ? ' (current)' : ''}
-                {version.publishedByName ? `, by ${version.publishedByName}` : ''}
+                {lang === 'es' ? 'Versión' : 'Version'} {version.version}
+                {version.version === lesson.version ? (lang === 'es' ? ' (actual)' : ' (current)') : ''}
+                {version.publishedByName ? (lang === 'es' ? `, por ${version.publishedByName}` : `, by ${version.publishedByName}`) : ''}
                 <time dateTime={version.publishedAt} className="block text-muted">
                   {formatTimestamp(version.publishedAt)}
                 </time>
@@ -286,13 +329,13 @@ export default async function LessonPage({ params }: { params: Params }) {
           {versions.length > 5 ? <p className="mt-1 text-sm text-muted">{versions.length - 5} earlier versions are kept.</p> : null}
           {canCurate ? (
             <Link href={`/learn/lessons/${lesson.slug}/edit`} className="btn mt-3">
-              Edit lesson
+              {lang === 'es' ? 'Editar la lección' : 'Edit lesson'}
             </Link>
           ) : null}
         </section>
 
-        <nav aria-label="On this page" className="hidden xl:block">
-          <h2 className="text-sm font-semibold">On this page</h2>
+        <nav aria-label={text.onThisPage} className="hidden xl:block">
+          <h2 className="text-sm font-semibold">{text.onThisPage}</h2>
           <ul className="mt-2 space-y-1.5 text-[0.95rem]">
             {sections.map((section) => (
               <li key={section.id}>
@@ -307,10 +350,10 @@ export default async function LessonPage({ params }: { params: Params }) {
         {isGuest ? null : (
           <section aria-labelledby="review-heading" data-testid="lesson-review">
             <h2 id="review-heading" className="text-sm font-semibold">
-              Review
+              {lang === 'es' ? 'Revisión' : 'Review'}
             </h2>
             <p className="mt-2">
-              <ReviewNote status={lesson.reviewStatus} reviewedAt={lesson.reviewedAt} reviewedByName={lesson.reviewedByName} />
+              <ReviewNote status={lesson.reviewStatus} reviewedAt={lesson.reviewedAt} reviewedByName={lesson.reviewedByName} lang={lang} />
             </p>
             {canReview ? (
               <div className="mt-3">
@@ -353,26 +396,27 @@ export default async function LessonPage({ params }: { params: Params }) {
 
         <section aria-labelledby="prerequisites-heading">
           <h2 id="prerequisites-heading" className="text-sm font-semibold">
-            Builds on
+            {text.buildsOn}
           </h2>
           {lesson.prerequisites.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">No prerequisites are recorded for {lesson.concept.title}.</p>
+            <p className="mt-2 text-sm text-muted">{text.noPrerequisites(conceptTitle)}</p>
           ) : (
             <ul className="mt-2 space-y-3 text-[0.95rem]">
               {lesson.prerequisites.map((prerequisite) => (
                 <li key={prerequisite.concept.id}>
                   <Link href={`/learn?focus=${prerequisite.concept.id}`} className="link">
-                    {prerequisite.concept.title}
+                    {lang === 'es' ? (prerequisite.concept.titleEs ?? prerequisite.concept.title) : prerequisite.concept.title}
                   </Link>
                   {prerequisite.lessons.map((item) => (
                     <span key={item.id} className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                       <Link href={`/learn/lessons/${item.slug}`} className="link">
-                        Lesson: {item.title}
+                        {text.lessonPrefix}: {lang === 'es' ? (item.titleEs ?? item.title) : item.title}
                       </Link>
-                      <ProgressPill status={item.progress} />
+                      <LevelBadge level={item.level} lang={lang} />
+                      <ProgressPill status={item.progress} lang={lang} />
                     </span>
                   ))}
-                  {prerequisite.lessons.length === 0 ? <span className="block text-sm text-muted">No lesson yet</span> : null}
+                  {prerequisite.lessons.length === 0 ? <span className="block text-sm text-muted">{text.noLessonYet}</span> : null}
                 </li>
               ))}
             </ul>
@@ -383,10 +427,25 @@ export default async function LessonPage({ params }: { params: Params }) {
   );
 }
 
-function LessonSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+/** A lesson section: Markdown with interactive figures wherever a line reads {{widget:key}}. */
+function SectionText({ markdown, lang }: { markdown: string; lang: Lang }) {
+  return (
+    <>
+      {splitSectionParts(markdown).map((part, index) =>
+        part.kind === 'markdown' ? (
+          <Markdown key={index}>{part.text}</Markdown>
+        ) : (
+          <LessonWidget key={index} widgetKey={part.key} lang={lang} />
+        ),
+      )}
+    </>
+  );
+}
+
+function LessonSection({ id, title, lang, children }: { id: string; title: string; lang?: Lang; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="mt-12 scroll-mt-20">
-      <h2 id={id} className="border-b border-line pb-2 font-serif text-2xl font-semibold">
+      <h2 id={id} className="border-b border-line pb-2 font-serif text-2xl font-semibold" lang={lang}>
         {title}
       </h2>
       <div className="mt-5">{children}</div>

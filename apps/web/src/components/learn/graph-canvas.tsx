@@ -6,6 +6,7 @@ import {
   layoutByPrerequisites,
   type GraphEdge,
   type GraphNode,
+  type Lang,
   type ProgressStatus,
 } from '@research-atlas/domain';
 import { readTokens, useThemeKey } from '@/lib/use-theme-key';
@@ -17,6 +18,7 @@ interface GraphCanvasProps {
   selectedId: string | null;
   progressByNode: Record<string, ProgressStatus | 'no_lesson'>;
   onSelect: (id: string) => void;
+  lang?: Lang;
 }
 
 const SHAPES: Partial<Record<GraphNode['type'], string>> = {
@@ -28,11 +30,36 @@ const SHAPES: Partial<Record<GraphNode['type'], string>> = {
 
 // Progress is written out in the node label so that it never depends on color
 // or on glyphs the canvas font may lack.
-const SUFFIX: Record<ProgressStatus | 'no_lesson', string> = {
-  completed: '\ncompleted',
-  in_progress: '\nin progress',
-  not_started: '',
-  no_lesson: '',
+const SUFFIX: Record<Lang, Record<ProgressStatus | 'no_lesson', string>> = {
+  en: { completed: '\ncompleted', in_progress: '\nin progress', not_started: '', no_lesson: '' },
+  es: { completed: '\ncompletado', in_progress: '\nen curso', not_started: '', no_lesson: '' },
+};
+
+const LEGEND: Record<Lang, string[]> = {
+  en: [
+    'Oval: concept',
+    'Rectangle: method',
+    'Hexagon: software',
+    'Cut corners: material or system',
+    'Tinted: has a lesson',
+    'Dashed outline: no lesson yet',
+    'Progress is written under the title',
+    'Solid arrow: is a prerequisite for',
+    'Dashed arrow: uses',
+    'Dotted line: related',
+  ],
+  es: [
+    'Óvalo: concepto',
+    'Rectángulo: método',
+    'Hexágono: software',
+    'Esquinas cortadas: material o sistema',
+    'Con color: tiene lección',
+    'Contorno punteado: aún sin lección',
+    'El avance se escribe bajo el título',
+    'Flecha continua: es requisito de',
+    'Flecha discontinua: usa',
+    'Línea de puntos: relacionado',
+  ],
 };
 
 /**
@@ -41,7 +68,7 @@ const SUFFIX: Record<ProgressStatus | 'no_lesson', string> = {
  * only: the list view carries the same information for keyboard and screen
  * reader use.
  */
-export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode, onSelect }: GraphCanvasProps) {
+export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode, onSelect, lang = 'en' }: GraphCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
   const onSelectRef = useRef(onSelect);
@@ -67,7 +94,7 @@ export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode,
             group: 'nodes' as const,
             data: {
               id: node.id,
-              label: `${node.title}${SUFFIX[progressByNode[node.id] ?? 'no_lesson']}`,
+              label: `${node.title}${SUFFIX[lang][progressByNode[node.id] ?? 'no_lesson']}`,
               shape: SHAPES[node.type] ?? 'ellipse',
               progress: progressByNode[node.id] ?? 'no_lesson',
             },
@@ -144,7 +171,7 @@ export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode,
       instance?.destroy();
       cyRef.current = null;
     };
-  }, [nodes, edges, focusId, progressByNode, theme]);
+  }, [nodes, edges, focusId, progressByNode, theme, lang]);
 
   // Keep the canvas selection in step with the list and the detail panel.
   useEffect(() => {
@@ -174,33 +201,30 @@ export function GraphCanvas({ nodes, edges, focusId, selectedId, progressByNode,
       <div
         ref={containerRef}
         role="img"
-        aria-label={`Concept map with ${nodes.length} concepts and ${edges.length} links, foundations on the left. The list view has the same information in a table.`}
+        aria-label={
+          lang === 'es'
+            ? `Mapa de conceptos con ${nodes.length} conceptos y ${edges.length} enlaces, los fundamentos a la izquierda. La vista de lista tiene la misma información en una tabla.`
+            : `Concept map with ${nodes.length} concepts and ${edges.length} links, foundations on the left. The list view has the same information in a table.`
+        }
         style={{ height }}
         className="w-full rounded-lg border border-line bg-surface"
         data-testid="concept-map"
       />
       <div className="absolute top-2 right-2 flex gap-1">
-        <button type="button" className="btn" aria-label="Zoom in" onClick={() => zoom(1.25)}>
+        <button type="button" className="btn" aria-label={lang === 'es' ? 'Acercar' : 'Zoom in'} onClick={() => zoom(1.25)}>
           +
         </button>
-        <button type="button" className="btn" aria-label="Zoom out" onClick={() => zoom(0.8)}>
+        <button type="button" className="btn" aria-label={lang === 'es' ? 'Alejar' : 'Zoom out'} onClick={() => zoom(0.8)}>
           −
         </button>
         <button type="button" className="btn" onClick={() => cyRef.current?.fit(undefined, 36)}>
-          Fit
+          {lang === 'es' ? 'Ajustar' : 'Fit'}
         </button>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted" aria-label="Map legend">
-        <li>Oval: concept</li>
-        <li>Rectangle: method</li>
-        <li>Hexagon: software</li>
-        <li>Cut corners: material or system</li>
-        <li>Tinted: has a lesson</li>
-        <li>Dashed outline: no lesson yet</li>
-        <li>Progress is written under the title</li>
-        <li>Solid arrow: is a prerequisite for</li>
-        <li>Dashed arrow: uses</li>
-        <li>Dotted line: related</li>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted" aria-label={lang === 'es' ? 'Clave del mapa' : 'Map legend'}>
+        {LEGEND[lang].map((item) => (
+          <li key={item}>{item}</li>
+        ))}
       </ul>
     </div>
   );

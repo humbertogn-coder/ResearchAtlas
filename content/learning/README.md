@@ -15,6 +15,11 @@ analysis of which topics recur most in a real group's recent publications (ADR
 use no text, data, figures or results from those publications, and cite only
 general references.
 
+The lessons added in sprint 10 follow the most recent part of the same
+ranking. Each topic has a basic lesson built around an animation and an
+intermediate lesson with equations, tested code and an interactive plot (ADR
+0016).
+
 Source of the lessons seeded into the demo workspaces.
 
 - `lessons/<slug>.md`: one lesson per file. YAML front matter (title, summary,
@@ -25,6 +30,22 @@ Source of the lessons seeded into the demo workspaces.
   `{{example:<file>.py}}` in a lesson inserts the file, so the code a learner
   reads is the code the tests run.
 - `examples/test_*.py`: unit tests of those examples (`npm run test:content`).
+  `test_lesson_consistency.py` also checks that the first output block of each
+  lesson is exactly what its script prints, and that Spanish files mirror the
+  English ones.
+- `lessons/<slug>.es.md`: optional Spanish text of a lesson. Same four sections
+  (keep the English `## Concept`, `## Theory`, `## Code`, `## Example`
+  headings), with `title`, `summary`, `objectives` and `assumptions` in the
+  front matter. References, level and time come from the English file.
+
+## Interactive figures
+
+A line of its own reading `{{widget:<key>}}` places an interactive figure in
+any section, for example `{{widget:sei-growth}}`. The keys are listed in
+`apps/web/src/components/widgets/keys.ts`. Most figures come in two forms: an
+animation for basic lessons (`sei-growth`) and a lab with sliders and plots for
+intermediate lessons (`sei-growth-lab`). Use the same lines, in the same
+places, in the Spanish file.
 
 ## Status of this content
 

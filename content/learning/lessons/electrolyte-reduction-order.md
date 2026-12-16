@@ -67,4 +67,8 @@ first frame with >= 0.5 e gained: 61; electrons gained at the end: 2.00
 
 At 0 V, the potential of lithium metal, every species can be reduced. The order still matters, because the first products cover the surface and slow the reduction of everything else. The charge trace shows a molecule that took two electrons, one at a time.
 
+Explore the conversion interactively. Change any reduction free energy, switch the convention for the hydrogen electrode, and move the electrode potential to see which species are reduced at equilibrium:
+
+{{widget:reduction-lab}}
+
 Try it yourself: with the other common convention, 4.28 V for the hydrogen electrode, how do the four potentials change? Does the order change?

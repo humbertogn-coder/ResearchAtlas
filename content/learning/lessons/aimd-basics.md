@@ -58,4 +58,8 @@ Classical force field             86400.0 ps in 48 h
 
 Under these assumptions AIMD reaches a few picoseconds. That is enough to watch a fast decomposition step at an interface, and far too short to measure a diffusion coefficient in a viscous electrolyte. The choice of method follows from the time scale of the question.
 
+The time step sets how many steps a picosecond costs. Explore how far it can go for the fastest vibration in your system before the energy stops being conserved:
+
+{{widget:md-timestep-lab}}
+
 Try it yourself: how many hours would 50 ps of AIMD need at 30 s per step and a 0.5 fs time step?

@@ -78,4 +78,8 @@ driving force and rate (lambda = 0.4 eV):
 
 The rate peaks at ΔG = −λ and is symmetric around it. A reaction twice as downhill as the optimum is as slow as a self-exchange. The mobility is typical of hopping transport.
 
+Explore the full rate curve. Change the reorganization energy, the coupling and the temperature, and follow the inverted region as the driving force grows:
+
+{{widget:marcus-lab}}
+
 Try it yourself: halve the reorganization energy. By what factor does the self-exchange rate change, and why does it matter so much more than doubling the coupling?

@@ -61,4 +61,8 @@ peaks found at: 800 cm-1, 1752 cm-1
 
 Both frequencies are recovered within the 4 cm⁻¹ spacing of the output grid, far finer than the 56 cm⁻¹ resolution. That works here because the two peaks are far apart. Two modes 30 cm⁻¹ apart would merge into one peak with this correlation length.
 
+Explore the same trade-off interactively. Move the two vibrations closer together, then lengthen the correlation until they separate again:
+
+{{widget:vibration-spectrum-lab}}
+
 Try it yourself: add a third mode at 1780 cm⁻¹. What correlation length do you need before it separates from the one at 1750 cm⁻¹?

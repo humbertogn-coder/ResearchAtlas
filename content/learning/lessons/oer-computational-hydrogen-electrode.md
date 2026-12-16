@@ -74,4 +74,8 @@ with G_OOH = G_OH + 3.2 eV:
 
 On oxide A, forming OOH* limits the reaction. On oxide B, which binds O* more weakly relative to OH*, the O*-forming step limits it. Doping or straining a surface moves these energies. The descriptor then shows which way to move them.
 
+Explore the same bookkeeping interactively. Move the three adsorption free energies, then turn on the scaling relation and try to bring the overpotential below 0.37 V:
+
+{{widget:oer-lab}}
+
 Try it yourself: change oxide A's G(OOH*) to 3.9 eV. Which step now limits the reaction, and what is the overpotential?

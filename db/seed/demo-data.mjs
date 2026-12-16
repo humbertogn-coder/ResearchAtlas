@@ -6,6 +6,7 @@
 // reserved `.example` top-level domain and cannot receive mail.
 
 import { harborPublications, northfieldPublications } from './demo-publications.mjs';
+import { northfieldConceptsEs, withSpanish } from './demo-spanish.mjs';
 
 export const DEMO_EMAIL_DOMAIN = 'atlas-demo.example';
 
@@ -50,7 +51,7 @@ const northfield = {
       members: [{ user: 'north-student', role: 'lead' }],
     },
   ],
-  entities: [
+  entities: withSpanish([
     { slug: 'python-basics', type: 'software', title: 'Python for research scripting', summary: 'Reading files, parsing text and automating analysis with small Python scripts.', tags: ['programming'], access: 'guest_shared' },
     { slug: 'linux-shell', type: 'software', title: 'Linux shell essentials', summary: 'Navigating directories, inspecting text files and combining commands with pipes.', tags: ['programming', 'hpc'], access: 'guest_shared' },
     { slug: 'hpc-batch-jobs', type: 'concept', title: 'Batch jobs on a shared cluster', summary: 'Why long calculations go through a scheduler, and what a job script declares.', tags: ['hpc'], access: 'guest_shared' },
@@ -77,7 +78,7 @@ const northfield = {
     { slug: 'ensembles-thermostats', type: 'concept', title: 'Ensembles, thermostats and barostats', summary: 'Controlling temperature and pressure in a simulation, and what each choice does to the dynamics.', tags: ['simulation', 'theory'] },
     { slug: 'trajectory-analysis', type: 'method', title: 'Trajectory analysis: structure and transport', summary: 'Radial distribution functions, coordination numbers, mean squared displacement and diffusion coefficients.', tags: ['simulation', 'transport'] },
     { slug: 'vibrational-spectra-simulation', type: 'method', title: 'Vibrational spectra from simulations', summary: 'Vibrational density of states, infrared and Raman spectra from correlation functions of a trajectory.', tags: ['simulation', 'spectroscopy'] },
-    { slug: 'free-energy-sampling', type: 'method', title: 'Free energy and enhanced sampling', summary: 'Estimating free-energy profiles of rare events with biased simulations such as umbrella sampling and metadynamics.', tags: ['simulation', 'theory'] },
+    { slug: 'free-energy-sampling', type: 'method', title: 'Free energy and enhanced sampling', summary: 'Estimating free-energy profiles of rare events with biased or constrained simulations, such as umbrella sampling and thermodynamic integration.', tags: ['simulation', 'theory'] },
     { slug: 'machine-learned-potentials', type: 'method', title: 'Machine-learned interatomic potentials (MLIP)', summary: 'Flexible models trained on electronic structure data to run long simulations at near first-principles accuracy.', tags: ['machine-learning', 'simulation'] },
     { slug: 'continuum-transport', type: 'method', title: 'Continuum transport models', summary: 'Concentration and potential fields governed by diffusion, migration and reaction at the scale of a cell component.', tags: ['continuum', 'transport'] },
     { slug: 'physics-informed-neural-networks', type: 'method', title: 'Physics-informed neural networks (PINN)', summary: 'Neural networks trained to satisfy a differential equation and its boundary conditions together with data.', tags: ['machine-learning', 'continuum'] },
@@ -101,7 +102,7 @@ const northfield = {
     { slug: 'vasp', type: 'software', title: 'VASP', summary: 'A plane-wave code for periodic electronic structure calculations and ab initio molecular dynamics.', tags: ['software', 'electronic-structure'] },
     { slug: 'gaussian', type: 'software', title: 'Gaussian', summary: 'A quantum chemistry package for molecular electronic structure calculations.', tags: ['software', 'electronic-structure'] },
     { slug: 'lammps', type: 'software', title: 'LAMMPS', summary: 'A molecular dynamics code for fixed-topology, reactive and machine-learned potentials.', tags: ['software', 'simulation'] },
-  ],
+  ], northfieldConceptsEs),
   relationships: [
     { source: 'hpc-batch-jobs', type: 'requires', target: 'linux-shell', access: 'guest_shared', rationale: 'Job scripts are shell scripts.' },
     { source: 'density-functional-theory', type: 'requires', target: 'quantum-mechanics-basics', rationale: 'The Kohn–Sham equations are single-particle Schrödinger-like equations.' },
@@ -207,49 +208,115 @@ const northfield = {
     { slug: 'lithium-deposition-sands-time', concept: { type: 'concept', slug: 'lithium-plating-dendrites' } },
     { slug: 'marcus-electron-transfer', concept: { type: 'concept', slug: 'electron-transfer-theory' } },
     { slug: 'vibrational-spectra-from-md', concept: { type: 'method', slug: 'vibrational-spectra-simulation' } },
+    // Basic lessons with animations, and two intermediate lessons (sprint 10).
+    { slug: 'electrolyte-solvation-basics', concept: { type: 'material', slug: 'liquid-electrolytes' } },
+    { slug: 'electrolyte-decomposition-basics', concept: { type: 'concept', slug: 'electrolyte-decomposition' } },
+    { slug: 'sei-basics', concept: { type: 'concept', slug: 'solid-electrolyte-interphase' } },
+    { slug: 'lithium-deposition-basics', concept: { type: 'concept', slug: 'lithium-plating-dendrites' } },
+    { slug: 'lithium-sulfur-basics', concept: { type: 'concept', slug: 'lithium-sulfur-chemistry' } },
+    { slug: 'molecular-dynamics-basics', concept: { type: 'method', slug: 'ab-initio-md' } },
+    { slug: 'aimd-interface-workflow', concept: { type: 'method', slug: 'ab-initio-md' } },
+    { slug: 'free-energy-basics', concept: { type: 'method', slug: 'free-energy-sampling' } },
+    { slug: 'free-energy-constrained-md', concept: { type: 'method', slug: 'free-energy-sampling' } },
+    { slug: 'vibrational-spectra-basics', concept: { type: 'method', slug: 'vibrational-spectra-simulation' } },
+    { slug: 'electrocatalysis-basics', concept: { type: 'method', slug: 'computational-hydrogen-electrode' } },
+    { slug: 'electron-transfer-basics', concept: { type: 'concept', slug: 'electron-transfer-theory' } },
   ],
   paths: [
     {
       slug: 'computational-materials-onboarding',
       title: 'Onboarding: computational materials foundations',
       description: 'A first route through the tools and ideas a new group member meets in their first weeks.',
+      es: {
+        title: 'Inducción: fundamentos de materiales computacionales',
+        description: 'Un primer recorrido por las herramientas y las ideas que un nuevo integrante del grupo encuentra en sus primeras semanas.',
+      },
       access: 'guest_shared',
       steps: [
-        { lesson: 'python-and-linux-first-steps', note: 'Start here if the shell is new to you.' },
-        { lesson: 'dft-basics', note: 'The method behind most barriers and energies you will read about.' },
-        { lesson: 'arrhenius-rates', note: 'From a barrier to a rate.' },
-        { lesson: 'kmc-event-selection', note: 'From rates to time evolution.' },
+        { lesson: 'python-and-linux-first-steps', note: 'Start here if the shell is new to you.', noteEs: 'Empieza aquí si la terminal es nueva para ti.' },
+        { lesson: 'dft-basics', note: 'The method behind most barriers and energies you will read about.', noteEs: 'El método detrás de la mayoría de las barreras y energías que vas a leer.' },
+        { lesson: 'arrhenius-rates', note: 'From a barrier to a rate.', noteEs: 'De una barrera a una velocidad.' },
+        { lesson: 'kmc-event-selection', note: 'From rates to time evolution.', noteEs: 'De las velocidades a la evolución en el tiempo.' },
       ],
     },
     {
       slug: 'simulation-methods-for-battery-materials',
       title: 'Simulation methods for battery materials',
       description: 'From electronic structure to continuum models: the methods used to study electrolytes, interfaces and electrodes.',
+      es: {
+        title: 'Métodos de simulación para materiales de baterías',
+        description: 'De la estructura electrónica a los modelos de continuo: los métodos con que se estudian electrolitos, interfaces y electrodos.',
+      },
       access: 'workspace',
       steps: [
-        { lesson: 'electrode-potentials-nernst', note: 'Voltages and the reference they are measured against.' },
-        { lesson: 'nudged-elastic-band', note: 'Barriers for reactions and ion hops.' },
-        { lesson: 'aimd-basics', note: 'Reactive dynamics, and what it costs.' },
-        { lesson: 'diffusion-from-msd', note: 'Transport coefficients from trajectories.' },
-        { lesson: 'vibrational-spectra-from-md', note: 'Spectra from the same trajectories, to compare with experiment.' },
-        { lesson: 'mlip-basics', note: 'Longer and larger simulations at near first-principles accuracy.' },
-        { lesson: 'butler-volmer-kinetics', note: 'From a barrier to a current.' },
-        { lesson: 'marcus-electron-transfer', note: 'The single electron transfer behind that current.' },
-        { lesson: 'continuum-diffusion', note: 'Concentration fields at the scale of a cell.' },
+        { lesson: 'electrode-potentials-nernst', note: 'Voltages and the reference they are measured against.', noteEs: 'Los voltajes y la referencia contra la que se miden.' },
+        { lesson: 'nudged-elastic-band', note: 'Barriers for reactions and ion hops.', noteEs: 'Barreras de reacciones y de saltos de iones.' },
+        { lesson: 'aimd-basics', note: 'Reactive dynamics, and what it costs.', noteEs: 'Dinámica reactiva y lo que cuesta.' },
+        { lesson: 'diffusion-from-msd', note: 'Transport coefficients from trajectories.', noteEs: 'Coeficientes de transporte a partir de trayectorias.' },
+        { lesson: 'vibrational-spectra-from-md', note: 'Spectra from the same trajectories, to compare with experiment.', noteEs: 'Espectros de esas mismas trayectorias, para comparar con el experimento.' },
+        { lesson: 'mlip-basics', note: 'Longer and larger simulations at near first-principles accuracy.', noteEs: 'Simulaciones más largas y grandes con precisión cercana a la de primeros principios.' },
+        { lesson: 'butler-volmer-kinetics', note: 'From a barrier to a current.', noteEs: 'De una barrera a una corriente.' },
+        { lesson: 'marcus-electron-transfer', note: 'The single electron transfer behind that current.', noteEs: 'La transferencia de un electrón detrás de esa corriente.' },
+        { lesson: 'continuum-diffusion', note: 'Concentration fields at the scale of a cell.', noteEs: 'Campos de concentración a la escala de una celda.' },
+      ],
+    },
+    // Tracks by topic: each topic has a basic lesson (ideas and animations)
+    // followed by an intermediate one (equations, code and interactive plots).
+    {
+      slug: 'track-battery-interface',
+      title: 'Track 1: the battery interface, from basic to intermediate',
+      description: 'What surrounds a lithium ion in the electrolyte, what the anode does to it, the layer that results, and how lithium and sulfur electrodes store charge. Each topic starts with an animated basic lesson.',
+      es: {
+        title: 'Ruta 1: la interfaz de la batería, de lo básico a lo intermedio',
+        description: 'Qué rodea a un ion de litio en el electrolito, qué le hace el ánodo, la capa que resulta y cómo guardan carga los electrodos de litio y de azufre. Cada tema empieza con una lección básica animada.',
+      },
+      access: 'workspace',
+      steps: [
+        { lesson: 'electrolyte-solvation-basics', note: 'Three electrolytes, three kinds of shell.', noteEs: 'Tres electrolitos, tres tipos de capa.' },
+        { lesson: 'electrolyte-solvation-shell', note: 'Read the first shell from g(r).', noteEs: 'Lee la primera capa a partir de g(r).' },
+        { lesson: 'electrolyte-decomposition-basics', note: 'Lower the potential and watch the order.', noteEs: 'Baja el potencial y observa el orden.' },
+        { lesson: 'electrolyte-reduction-order', note: 'From reduction free energies to potentials.', noteEs: 'De las energías libres de reducción a los potenciales.' },
+        { lesson: 'sei-basics', note: 'Watch the layer build itself.', noteEs: 'Mira cómo la capa se construye sola.' },
+        { lesson: 'sei-formation-and-growth', note: 'Tunneling estimates and growth laws.', noteEs: 'Estimaciones del efecto túnel y leyes de crecimiento.' },
+        { lesson: 'lithium-deposition-basics', note: 'Slow and fast charging side by side.', noteEs: 'Carga lenta y rápida lado a lado.' },
+        { lesson: 'lithium-deposition-sands-time', note: 'When the electrolyte runs out of ions.', noteEs: 'Cuando el electrolito se queda sin iones.' },
+        { lesson: 'lithium-sulfur-basics', note: 'One discharge, from rings to Li₂S.', noteEs: 'Una descarga, de los anillos a Li₂S.' },
+        { lesson: 'lithium-sulfur-capacity', note: 'Capacity, plateaus and strategies.', noteEs: 'Capacidad, mesetas y estrategias.' },
       ],
     },
     {
-      slug: 'battery-interfaces',
-      title: 'The battery interface: from solvation to the SEI',
-      description: 'What the electrolyte looks like next to an ion, what it turns into at the anode, and how a sulfur cathode stores and loses charge.',
+      slug: 'track-simulating-interfaces',
+      title: 'Track 2: simulating interfaces, from basic to intermediate',
+      description: 'The methods behind the battery interface track: molecular dynamics with electrons, barriers from constrained simulations, and spectra to compare with experiment. The intermediate lessons include setup recipes you can reuse.',
+      es: {
+        title: 'Ruta 2: simular interfaces, de lo básico a lo intermedio',
+        description: 'Los métodos detrás de la ruta de la interfaz de la batería: dinámica molecular con electrones, barreras con simulaciones restringidas y espectros para comparar con el experimento. Las lecciones intermedias incluyen recetas de preparación que puedes reutilizar.',
+      },
       access: 'workspace',
       steps: [
-        { lesson: 'electrolyte-solvation-shell', note: 'Start with what surrounds a lithium ion in solution.' },
-        { lesson: 'electrolyte-reduction-order', note: 'Which of those species the anode reduces first.' },
-        { lesson: 'sei-formation-and-growth', note: 'What that solution leaves on the anode, and why it keeps growing.' },
-        { lesson: 'aimd-basics', note: 'The method most often used to watch the first decomposition steps.' },
-        { lesson: 'lithium-deposition-sands-time', note: 'When fast charging empties the electrolyte next to the anode.' },
-        { lesson: 'lithium-sulfur-capacity', note: 'A cathode whose intermediates dissolve.' },
+        { lesson: 'molecular-dynamics-basics', note: 'The four-step loop, frame by frame.', noteEs: 'El ciclo de cuatro pasos, cuadro por cuadro.' },
+        { lesson: 'aimd-basics', note: 'When ab initio MD is worth its cost.', noteEs: 'Cuándo vale la pena el costo de la MD ab initio.' },
+        { lesson: 'aimd-interface-workflow', note: 'Build, run and analyze an interface simulation.', noteEs: 'Construye, corre y analiza una simulación de interfaz.' },
+        { lesson: 'free-energy-basics', note: 'Why waiting for a reaction fails.', noteEs: 'Por qué esperar una reacción no funciona.' },
+        { lesson: 'free-energy-constrained-md', note: 'Windows, mean forces and error bars.', noteEs: 'Ventanas, fuerzas medias y barras de error.' },
+        { lesson: 'vibrational-spectra-basics', note: 'From a vibrating bond to a peak.', noteEs: 'De un enlace que vibra a un pico.' },
+        { lesson: 'vibrational-spectra-from-md', note: 'Spectra from trajectories, and their resolution.', noteEs: 'Espectros de trayectorias y su resolución.' },
+      ],
+    },
+    {
+      slug: 'track-catalysis-electron-transfer',
+      title: 'Track 3: electrocatalysis and electron transfer, from basic to intermediate',
+      description: 'How a catalytic site turns water into oxygen one proton–electron step at a time, and how a single electron hops between two sites, the process behind charge transport in many functional materials.',
+      es: {
+        title: 'Ruta 3: electrocatálisis y transferencia electrónica, de lo básico a lo intermedio',
+        description: 'Cómo un sitio catalítico convierte agua en oxígeno, un paso de protón y electrón a la vez, y cómo salta un electrón entre dos sitios, el proceso detrás del transporte de carga en muchos materiales funcionales.',
+      },
+      access: 'workspace',
+      steps: [
+        { lesson: 'electrocatalysis-basics', note: 'Find the potential where every step runs downhill.', noteEs: 'Encuentra el potencial en que cada paso va cuesta abajo.' },
+        { lesson: 'oer-computational-hydrogen-electrode', note: 'Limiting potentials and scaling relations.', noteEs: 'Potenciales límite y relaciones de escala.' },
+        { lesson: 'electron-transfer-basics', note: 'An electron waits for its surroundings.', noteEs: 'Un electrón espera a su entorno.' },
+        { lesson: 'marcus-electron-transfer', note: 'Rates, couplings and hopping mobility.', noteEs: 'Velocidades, acoplamientos y movilidad por saltos.' },
       ],
     },
   ],

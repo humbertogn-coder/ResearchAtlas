@@ -1,13 +1,14 @@
 import {
   progressStatusLabels,
-  reviewStatusLabels,
+  type Lang,
   type ProgressStatus,
   type ReviewStatus,
 } from '@research-atlas/domain';
+import { reviewStatusLabel, uiText } from '@/lib/ui-text';
 import { formatTimestamp } from '@/lib/format';
 
 /** Progress shown as a glyph plus words, never as color alone. */
-export function ProgressPill({ status }: { status: ProgressStatus }) {
+export function ProgressPill({ status, lang = 'en' }: { status: ProgressStatus; lang?: Lang }) {
   const style = {
     not_started: 'border-line-strong text-muted',
     in_progress: 'border-warn bg-warn-soft text-warn',
@@ -16,7 +17,7 @@ export function ProgressPill({ status }: { status: ProgressStatus }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>
       <ProgressGlyph status={status} />
-      {progressStatusLabels[status]}
+      {lang === 'en' ? progressStatusLabels[status] : uiText[lang].progress[status]}
     </span>
   );
 }
@@ -33,24 +34,27 @@ export function ProgressGlyph({ status }: { status: ProgressStatus }) {
 
 interface ReviewNoteProps {
   status: ReviewStatus;
+  lang?: Lang;
   reviewedAt?: string | null;
   /** Null when the viewer may not see member names (guests). */
   reviewedByName?: string | null;
 }
 
 /** Review state in words: who reviewed a record and when, or that nobody has. */
-export function ReviewNote({ status, reviewedAt, reviewedByName }: ReviewNoteProps) {
-  if (status !== 'reviewed') return <span className="text-xs text-muted">{reviewStatusLabels[status]}</span>;
+export function ReviewNote({ status, reviewedAt, reviewedByName, lang = 'en' }: ReviewNoteProps) {
+  if (status !== 'reviewed')
+    return <span className="text-xs text-muted">{reviewStatusLabel(status, lang)}</span>;
   return (
     <span className="inline-flex items-baseline gap-1 text-xs text-ok">
       <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" className="shrink-0 translate-y-px">
         <path d="M1.5 5.4 4 7.8 8.5 2.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span>
-        Reviewed{reviewedByName ? ` by ${reviewedByName}` : ''}
+        {lang === 'es' ? 'Revisado' : 'Reviewed'}
+        {reviewedByName ? (lang === 'es' ? ` por ${reviewedByName}` : ` by ${reviewedByName}`) : ''}
         {reviewedAt ? (
           <>
-            {' on '}
+            {lang === 'es' ? ' el ' : ' on '}
             <time dateTime={reviewedAt}>{formatTimestamp(reviewedAt)}</time>
           </>
         ) : null}
@@ -66,10 +70,10 @@ export function Tag({ children }: { children: React.ReactNode }) {
 }
 
 /** Marks synthetic records so they are never mistaken for real research data. */
-export function DemoNotice({ children }: { children?: React.ReactNode }) {
+export function DemoNotice({ children, lang = 'en' }: { children?: React.ReactNode; lang?: Lang }) {
   return (
     <p className="rounded-md border border-line bg-sunken px-3 py-2 text-sm text-muted">
-      <strong className="font-semibold text-ink">Synthetic demo data.</strong>{' '}
+      <strong className="font-semibold text-ink">{lang === 'es' ? 'Datos sintéticos de demostración.' : 'Synthetic demo data.'}</strong>{' '}
       {children ?? 'The people, projects and records in this workspace are invented.'}
     </p>
   );

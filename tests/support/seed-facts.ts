@@ -8,11 +8,11 @@ export const seed = {
     /** Concepts, methods, software and materials in the Learn graph. */
     concepts: 48,
     links: 83,
-    lessons: 19,
+    lessons: 31,
     /** Synthetic bibliographic records; `works` leaves out earlier versions of a published work. */
     publications: { records: 22, works: 20, withDoi: 18, unverified: 2, firstYear: 2016, lastYear: 2025 },
     /** References across the current versions of all lessons. */
-    citations: 46,
+    citations: 63,
     /** Concepts tagged "kinetics". */
     kineticsConcepts: 6,
     /** Kinetic Monte Carlo plus its direct neighbors. */

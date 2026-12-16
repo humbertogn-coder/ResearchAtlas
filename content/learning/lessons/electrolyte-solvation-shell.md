@@ -69,4 +69,8 @@ Li-O coordination number up to the minimum: 4.1
 
 Four oxygen neighbors is a typical first shell for Li⁺ in carbonate and ether electrolytes. In a real analysis, you would also count anion oxygens separately. Then each Li⁺ would be labelled from how many anions it shares.
 
+Explore the same integral interactively. Move the peak, change its height and width, or make the liquid denser, and watch the coordination number at the first minimum follow:
+
+{{widget:solvation-lab}}
+
 Try it yourself: move the cutoff 0.3 Å beyond the first minimum. How much does the coordination number change, and why does that argue for reporting the cutoff?

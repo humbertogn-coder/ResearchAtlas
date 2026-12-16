@@ -20,6 +20,7 @@ is changed by adding a new record that supersedes the old one, not by editing it
 | [0013](0013-learning-path-authoring.md) | Learning paths are saved as a whole | Accepted |
 | [0014](0014-publication-catalog.md) | Publication catalog: bibliographic records first, synthetic data only | Accepted |
 | [0015](0015-teaching-topics-from-publication-analysis.md) | Teaching topics prioritized from a private publication analysis | Accepted |
+| [0016](0016-languages-and-levels.md) | Spanish translations, lesson levels and animated figures | Accepted |
 
 ## Template
 

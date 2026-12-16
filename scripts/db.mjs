@@ -157,6 +157,13 @@ async function nonDemoWorkspaceCount(client) {
   return Number((await client.query('select count(*) as n from public.workspaces where not is_demo')).rows[0].n);
 }
 
+/** Spanish title, description and step notes of a seeded path (notes are keyed by lesson slug). */
+function pathTranslations(path) {
+  if (!path.es) return {};
+  const notes = Object.fromEntries(path.steps.filter((step) => step.noteEs).map((step) => [step.lesson, step.noteEs]));
+  return { es: { ...path.es, ...(Object.keys(notes).length ? { notes } : {}) } };
+}
+
 async function seed(client) {
   assertDestructiveAllowed('load demo data');
   const { users, workspaces, DEMO_EMAIL_DOMAIN } = await import('../db/seed/demo-data.mjs');
@@ -217,9 +224,20 @@ async function seed(client) {
       const entityIds = new Map();
       for (const entity of ws.entities) {
         const { id } = await one(
-          `insert into public.entities (workspace_id, type, slug, title, summary, tags, access, review_status, origin, is_demo, created_by)
-           values ($1, $2, $3, $4, $5, $6, $7, 'draft', 'demo_seed', true, $8) returning id`,
-          [workspaceId, entity.type, entity.slug, entity.title, entity.summary, entity.tags, entity.access ?? 'workspace', curator],
+          `insert into public.entities (workspace_id, type, slug, title, summary, tags, access, review_status, origin, is_demo, created_by,
+                                        translations)
+           values ($1, $2, $3, $4, $5, $6, $7, 'draft', 'demo_seed', true, $8, $9) returning id`,
+          [
+            workspaceId,
+            entity.type,
+            entity.slug,
+            entity.title,
+            entity.summary,
+            entity.tags,
+            entity.access ?? 'workspace',
+            curator,
+            JSON.stringify(entity.es ? { es: entity.es } : {}),
+          ],
         );
         entityIds.set(entity.slug, id);
       }
@@ -266,9 +284,9 @@ async function seed(client) {
 
       for (const path of ws.paths) {
         const { id: pathId } = await one(
-          `insert into public.learning_paths (workspace_id, slug, title, description, access, review_status, is_demo, created_by)
-           values ($1, $2, $3, $4, $5, 'draft', true, $6) returning id`,
-          [workspaceId, path.slug, path.title, path.description, path.access, curator],
+          `insert into public.learning_paths (workspace_id, slug, title, description, access, review_status, is_demo, created_by, translations)
+           values ($1, $2, $3, $4, $5, 'draft', true, $6, $7) returning id`,
+          [workspaceId, path.slug, path.title, path.description, path.access, curator, JSON.stringify(pathTranslations(path))],
         );
         let position = 1;
         for (const step of path.steps) {

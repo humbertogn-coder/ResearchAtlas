@@ -187,7 +187,7 @@ Delivered:
   real publication list kept outside the repository (ADR 0015). The lessons
   contain no text, data, figures or results from those publications.
 
-## Sprint 9 (this delivery)
+## Sprint 9
 
 Goal: the next four topics of the same ranking (ADR 0015).
 
@@ -202,6 +202,36 @@ Delivered:
   simulations) and seven links: 48 concepts, 83 links, 19 lessons.
 - The battery-interface path grows to six steps and the simulation-methods
   path to nine.
+
+## Sprint 10 (this delivery)
+
+Goal: teach the topics of the most recent work (2024–2026 of the same private
+ranking, ADR 0015) at two levels, in English and Spanish (ADR 0016).
+
+Delivered:
+
+- Language switch (English / Español) for the shell, Home, Learn and lesson
+  pages. Spanish text for 21 lessons, all 48 concepts and all paths of the demo
+  workspace, stored next to the English source (migration 0010).
+- Ten basic lessons, each built around an animation: solvation shells,
+  reduction order, SEI growth, lithium deposition, the polysulfide ladder, the
+  molecular dynamics loop, rare events and free energy, bond vibrations,
+  oxygen evolution, and electron hopping.
+- Two intermediate lessons with setup recipes: free-energy barriers from
+  constrained MD (thermodynamic integration with block errors), and building,
+  running and analyzing an AIMD simulation of an electrode–electrolyte
+  interface.
+- Interactive lab figures (sliders and plots) added to the eight intermediate
+  lessons of the same topics.
+- Three topic tracks (battery interface, simulating interfaces, catalysis and
+  electron transfer) that pair a basic and an intermediate lesson per topic,
+  and a level filter on the Learn page. The earlier battery-interface path is
+  replaced by track 1.
+- 31 lessons and 63 citations in the demo workspace.
+
+Not in this delivery: Spanish for curator and reviewer screens, Spanish
+editing in the lesson form, Spanish search, and lessons for MXenes and
+geochemistry topics, which appear in the ranking with fewer papers.
 
 ## Remaining phase 1 work
 

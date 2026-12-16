@@ -66,7 +66,8 @@ test.describe('learning', () => {
 
   test('saves lesson progress and keeps it after a reload and a new sign-in', async ({ page, browser }) => {
     await page.goto('/learn');
-    await expect(page.getByText('0 of 4 completed')).toBeVisible();
+    const onboarding = page.getByTestId('path-computational-materials-onboarding');
+    await expect(onboarding.getByText('0 of 4 completed')).toBeVisible();
     await page.getByRole('list').getByRole('link', { name: 'Arrhenius rates' }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: 'Arrhenius rates' })).toBeVisible();
     await expect(page.getByTestId('review-banner')).toContainText('Draft, not reviewed');
@@ -82,7 +83,7 @@ test.describe('learning', () => {
     await expect(page.getByTestId('lesson-progress')).toContainText('Completed');
 
     await page.goto('/learn');
-    await expect(page.getByText('1 of 4 completed')).toBeVisible();
+    await expect(page.getByTestId('path-computational-materials-onboarding').getByText('1 of 4 completed')).toBeVisible();
     await page.goto('/');
     await expect(page.getByText('1 of 4 lessons completed')).toBeVisible();
 
@@ -207,6 +208,67 @@ test.describe('learning', () => {
   });
 });
 
+test.describe('languages, levels and figures', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page, demo.northStudent);
+  });
+
+  test('switches the interface and the lessons to Spanish and back', async ({ page }) => {
+    await page.goto('/learn');
+    await page.getByTestId('language-switch').click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Aprender' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Inicio' })).toBeVisible();
+
+    // A translated lesson: Spanish text and section headings, same figure.
+    await page.goto('/learn/lessons/sei-basics');
+    await expect(page.getByRole('heading', { level: 1, name: 'La SEI: una capa protectora que se construye sola' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Concepto', exact: true })).toBeVisible();
+    await expect(page.getByTestId('widget-sei-growth')).toBeVisible();
+    await expect(page.locator('article')).toHaveAttribute('lang', 'es');
+
+    // A lesson without a translation says so and keeps the English text.
+    await page.goto('/learn/lessons/dft-basics');
+    await expect(page.getByTestId('translation-note')).toContainText('todavía no tiene traducción');
+    await expect(page.locator('article')).toHaveAttribute('lang', 'en');
+
+    await page.getByTestId('language-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.getByTestId('translation-note')).toHaveCount(0);
+  });
+
+  test('filters lessons by level and groups each topic of a track', async ({ page }) => {
+    await page.goto('/learn');
+    const track = page.getByTestId('path-track-battery-interface');
+    await expect(track.getByText('Topic 3:')).toBeVisible();
+    await expect(track.getByRole('link', { name: 'The SEI: a protective layer that builds itself' })).toBeVisible();
+    await expect(track.getByRole('link', { name: 'How the SEI forms and why it keeps growing' })).toBeVisible();
+
+    await page.getByTestId('level-filter').getByRole('link', { name: 'Basic' }).click();
+    await expect(page).toHaveURL(/level=introductory/);
+    await expect(track.getByRole('link', { name: 'The SEI: a protective layer that builds itself' })).toBeVisible();
+    await expect(track.getByRole('link', { name: 'How the SEI forms and why it keeps growing' })).toHaveCount(0);
+  });
+
+  test('runs an animation and a lab figure without errors', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/learn/lessons/free-energy-basics');
+    const figure = page.getByTestId('widget-free-energy-landscape');
+    // With reduced motion the animation starts paused, and one step can be taken by hand.
+    await expect(figure.getByRole('button', { name: 'Play' })).toBeVisible();
+    await figure.getByRole('button', { name: 'Pull window by window' }).click();
+    await figure.getByRole('button', { name: 'Play' }).click();
+    await expect(figure.getByText(/Windows done: [1-9]/)).toBeVisible({ timeout: 10_000 });
+
+    await page.goto('/learn/lessons/oer-computational-hydrogen-electrode');
+    const lab = page.getByTestId('widget-oer-lab');
+    await lab.getByLabel('Impose the scaling relation G(OOH*) = G(OH*) + 3.2 eV').check();
+    await expect(lab).toContainText('overpotential η = 0.47 V');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('workspace isolation', () => {
   test('answers "not found" for a lesson of another workspace', async ({ page }) => {
     await signIn(page, demo.northStudent);
@@ -278,6 +340,16 @@ test.describe('accessibility', () => {
     await page.goto('/learn/lessons/kmc-event-selection');
     await expect(page.getByTestId('widget-kmc-event-selection').getByRole('button', { name: 'Take one step' })).toBeVisible();
     await check('lesson with widget');
+    await page.goto('/learn/lessons/sei-basics');
+    await expect(page.getByTestId('widget-sei-growth')).toBeVisible();
+    await check('basic lesson with an animation');
+    await page.goto('/learn/lessons/sei-formation-and-growth');
+    await expect(page.getByTestId('widget-sei-growth-lab')).toBeVisible();
+    await check('intermediate lesson with a lab figure');
+    await page.getByTestId('language-switch').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await check('lesson in Spanish');
+    await page.getByTestId('language-switch').click();
     await page.goto('/history');
     await check('planned module');
     await page.emulateMedia({ colorScheme: 'dark' });

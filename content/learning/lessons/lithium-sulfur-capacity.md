@@ -1,7 +1,7 @@
 ---
 title: "Lithium–sulfur: the polysulfide ladder and where the capacity is"
 summary: "How sulfur is reduced step by step to Li2S, how much charge each step stores, and why the soluble steps cause the shuttle while the insoluble ones cause passivation."
-level: introductory
+level: intermediate
 estimated_minutes: 25
 license: "Original ResearchAtlas demo content. License pending maintainer decision."
 objectives:
@@ -66,5 +66,9 @@ upper plateau (S8 -> Li2S4): 418 mAh/g; lower plateau (Li2S4 -> Li2S): 1254 mAh/
 ```
 
 Only a quarter of the capacity comes from the soluble steps. The remaining three quarters require solid products to form and grow. This is why the shuttle and passivation limit different parts of a discharge.
+
+Explore the ladder on a discharge curve, and see how a small loss of sulfur per cycle compounds over hundreds of cycles:
+
+{{widget:polysulfide-lab}}
 
 Try it yourself: an electrode holds 70 wt% sulfur. What is its theoretical capacity per gram of electrode?

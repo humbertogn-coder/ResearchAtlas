@@ -78,4 +78,8 @@ Each extra nanometer cuts tunneling by six to eight orders of magnitude. By this
 
 The square-root law fits the synthetic data twenty times better than the linear law. With real data, a good √t fit points to transport-limited growth, but it does not say which species is transported.
 
+Explore both estimates interactively. Move the barrier height and watch how many orders of magnitude one nanometer removes. Then switch the growth plot to √t: transport-limited growth becomes a straight line.
+
+{{widget:sei-growth-lab}}
+
 Try it yourself: how thick must a film with a 2 eV barrier be to bring the tunneling factor down to 10⁻¹⁰?

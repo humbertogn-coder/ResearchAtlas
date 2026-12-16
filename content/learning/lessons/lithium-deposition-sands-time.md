@@ -66,4 +66,8 @@ J = 30.0 mA/cm2: Sand's time     58 s, 0.48 mAh/cm2 (~2.3 um of Li), diffusion l
 
 Above the limiting current, tripling the current cuts Sand's time ninefold and the deposited capacity threefold. Both diffusion lengths are shorter than the 1 mm gap, so the semi-infinite assumption holds.
 
+Explore the concentration profile behind these numbers. Change the current, the concentration, the diffusion coefficient and the transference number, and watch the surface concentration reach zero at Sand's time:
+
+{{widget:lithium-deposition-lab}}
+
 Try it yourself: repeat the calculation for a 25 µm separator. What is the limiting current now, and what does that say about depletion in a coin cell?

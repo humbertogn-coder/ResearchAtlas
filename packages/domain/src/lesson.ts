@@ -28,17 +28,36 @@ export const lessonReferenceSchema = z.object({
 export type LessonReference = z.infer<typeof lessonReferenceSchema>;
 
 const markdown = z.string().trim().min(1).max(60_000);
+const listEntry = z.string().trim().min(1).max(400);
+
+/**
+ * Spanish text of a lesson version. References are shared with the English
+ * text. `based_on_version` names the English version that was translated.
+ */
+export const lessonTranslationSchema = z.object({
+  based_on_version: z.number().int().min(1),
+  title: z.string().trim().min(1).max(200),
+  summary: z.string().trim().max(1000),
+  objectives: z.array(listEntry).max(12),
+  assumptions: z.array(listEntry).max(12),
+  concept: markdown,
+  theory: markdown,
+  code: markdown,
+  example: markdown,
+});
+export type LessonTranslation = z.infer<typeof lessonTranslationSchema>;
 
 /** Structured body stored in lesson_versions.body. */
 export const lessonBodySchema = z
   .object({
-    objectives: z.array(z.string().trim().min(1).max(400)).min(1).max(12),
-    assumptions: z.array(z.string().trim().min(1).max(400)).max(12),
+    objectives: z.array(listEntry).min(1).max(12),
+    assumptions: z.array(listEntry).max(12),
     concept: markdown,
     theory: markdown,
     code: markdown,
     example: markdown,
     references: z.array(lessonReferenceSchema).max(40),
+    translations: z.object({ es: lessonTranslationSchema.optional() }).optional(),
   })
   .refine((body) => new Set(body.references.map((reference) => reference.id)).size === body.references.length, {
     path: ['references'],

@@ -1,6 +1,8 @@
 import 'server-only';
 import {
+  entityTranslationsSchema,
   lessonBodySchema,
+  pathTranslationsSchema,
   type AccessLevel,
   type LessonBody,
   type LessonLevel,
@@ -24,9 +26,12 @@ export interface LessonSummary {
   reviewedByName: string | null;
   reviewedVersion: number | null;
   isDemo: boolean;
+  /** Has an interactive figure, either inline in its text or as its "Try it" example. */
   hasWidget: boolean;
-  concept: { id: string; title: string };
+  concept: { id: string; title: string; titleEs: string | null };
   progress: ProgressStatus;
+  /** Spanish title and summary of the current version, when a translation exists. */
+  es: { title: string; summary: string; basedOnVersion: number } | null;
 }
 
 export interface LessonProgress {
@@ -39,9 +44,9 @@ export interface LessonProgress {
 }
 
 export interface LessonPrerequisite {
-  concept: { id: string; title: string };
+  concept: { id: string; title: string; titleEs: string | null };
   rationale: string;
-  lessons: { id: string; slug: string; title: string; progress: ProgressStatus }[];
+  lessons: { id: string; slug: string; title: string; titleEs: string | null; level: LessonLevel; progress: ProgressStatus }[];
 }
 
 export interface LessonDetail extends LessonSummary {
@@ -67,8 +72,13 @@ interface SummaryRow {
   review_status: ReviewStatus;
   is_demo: boolean;
   widget_key: string | null;
+  has_widget: boolean;
   concept_id: string;
   concept_title: string;
+  concept_translations: unknown;
+  es_title: string | null;
+  es_summary: string | null;
+  es_based_on: number | null;
   progress: ProgressStatus | null;
   reviewed_at: Date | null;
   reviewed_by_name: string | null;
@@ -79,12 +89,22 @@ interface SummaryRow {
 // policy were ever added to lesson_progress.
 const SUMMARY_SELECT = `
   select l.id, l.slug, l.title, l.summary, l.level, l.estimated_minutes, l.access, l.review_status,
-         l.is_demo, l.widget_key, l.concept_id, c.title as concept_title, p.status as progress,
-         l.reviewed_at, rp.display_name as reviewed_by_name, l.reviewed_version
+         l.is_demo, l.widget_key, l.concept_id, c.title as concept_title, c.translations as concept_translations,
+         p.status as progress, l.reviewed_at, rp.display_name as reviewed_by_name, l.reviewed_version,
+         (l.widget_key is not null or strpos(cv.body::text, '{{widget:') > 0) as has_widget,
+         cv.body #>> '{translations,es,title}' as es_title,
+         cv.body #>> '{translations,es,summary}' as es_summary,
+         (cv.body #>> '{translations,es,based_on_version}')::integer as es_based_on
   from public.lessons l
   join public.entities c on c.id = l.concept_id
+  left join public.lesson_versions cv on cv.lesson_id = l.id and cv.version = l.current_version
   left join public.profiles rp on rp.id = l.reviewed_by
   left join public.lesson_progress p on p.lesson_id = l.id and p.user_id = auth.uid()`;
+
+/** Spanish title of a concept from entities.translations, or null. */
+export function spanishTitle(translations: unknown): string | null {
+  return entityTranslationsSchema.parse(translations ?? {}).es?.title ?? null;
+}
 
 function toSummary(row: SummaryRow): LessonSummary {
   return {
@@ -100,14 +120,18 @@ function toSummary(row: SummaryRow): LessonSummary {
     reviewedByName: row.reviewed_by_name,
     reviewedVersion: row.reviewed_version,
     isDemo: row.is_demo,
-    hasWidget: row.widget_key !== null,
-    concept: { id: row.concept_id, title: row.concept_title },
+    hasWidget: row.has_widget,
+    concept: { id: row.concept_id, title: row.concept_title, titleEs: spanishTitle(row.concept_translations) },
     progress: row.progress ?? 'not_started',
+    es:
+      row.es_title !== null && row.es_based_on !== null
+        ? { title: row.es_title, summary: row.es_summary ?? '', basedOnVersion: row.es_based_on }
+        : null,
   };
 }
 
 export async function listLessons(db: Db, workspaceId: string): Promise<LessonSummary[]> {
-  const { rows } = await db.query<SummaryRow>(`${SUMMARY_SELECT} where l.workspace_id = $1 order by l.title limit 200`, [
+  const { rows } = await db.query<SummaryRow>(`${SUMMARY_SELECT} where l.workspace_id = $1 order by l.title limit 300`, [
     workspaceId,
   ]);
   return rows.map(toSummary);
@@ -206,34 +230,41 @@ async function listPrerequisites(db: Db, workspaceId: string, conceptId: string)
   const { rows } = await db.query<{
     concept_id: string;
     concept_title: string;
+    concept_translations: unknown;
     rationale: string;
     lesson_id: string | null;
     lesson_slug: string | null;
     lesson_title: string | null;
+    lesson_title_es: string | null;
+    lesson_level: LessonLevel | null;
     progress: ProgressStatus | null;
   }>(
-    `select c.id as concept_id, c.title as concept_title, r.rationale,
-            l.id as lesson_id, l.slug as lesson_slug, l.title as lesson_title, p.status as progress
+    `select c.id as concept_id, c.title as concept_title, c.translations as concept_translations, r.rationale,
+            l.id as lesson_id, l.slug as lesson_slug, l.title as lesson_title, l.level as lesson_level,
+            cv.body #>> '{translations,es,title}' as lesson_title_es, p.status as progress
      from public.relationships r
      join public.entities c on c.id = r.target_id
      left join public.lessons l on l.concept_id = c.id and l.workspace_id = r.workspace_id
+     left join public.lesson_versions cv on cv.lesson_id = l.id and cv.version = l.current_version
      left join public.lesson_progress p on p.lesson_id = l.id and p.user_id = auth.uid()
      where r.workspace_id = $1 and r.source_id = $2 and r.type = 'requires'
-     order by c.title, l.title`,
+     order by c.title, l.level, l.title`,
     [workspaceId, conceptId],
   );
   const byConcept = new Map<string, LessonPrerequisite>();
   for (const row of rows) {
     const entry = byConcept.get(row.concept_id) ?? {
-      concept: { id: row.concept_id, title: row.concept_title },
+      concept: { id: row.concept_id, title: row.concept_title, titleEs: spanishTitle(row.concept_translations) },
       rationale: row.rationale,
       lessons: [],
     };
-    if (row.lesson_id && row.lesson_slug && row.lesson_title) {
+    if (row.lesson_id && row.lesson_slug && row.lesson_title && row.lesson_level) {
       entry.lessons.push({
         id: row.lesson_id,
         slug: row.lesson_slug,
         title: row.lesson_title,
+        titleEs: row.lesson_title_es,
+        level: row.lesson_level,
         progress: row.progress ?? 'not_started',
       });
     }
@@ -314,7 +345,16 @@ export interface LearningPath {
   access: AccessLevel;
   /** Names the state an edit was based on (optimistic concurrency). */
   version: number;
-  steps: { position: number; note: string; lesson: Pick<LessonSummary, 'id' | 'slug' | 'title' | 'estimatedMinutes' | 'progress'> }[];
+  /** Spanish title, description and step notes (keyed by lesson slug), when written. */
+  es: { title?: string; description?: string; notes?: Record<string, string> } | null;
+  steps: {
+    position: number;
+    note: string;
+    lesson: Pick<LessonSummary, 'id' | 'slug' | 'title' | 'level' | 'estimatedMinutes' | 'progress' | 'hasWidget'> & {
+      titleEs: string | null;
+      concept: { id: string; title: string; titleEs: string | null };
+    };
+  }[];
 }
 
 export async function listPaths(db: Db, workspaceId: string): Promise<LearningPath[]> {
@@ -327,20 +367,32 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
     is_demo: boolean;
     access: AccessLevel;
     version: number;
+    translations: unknown;
     position: number | null;
     note: string | null;
     lesson_id: string | null;
     lesson_slug: string | null;
     lesson_title: string | null;
+    lesson_title_es: string | null;
+    lesson_level: LessonLevel | null;
+    has_widget: boolean | null;
     estimated_minutes: number | null;
+    concept_id: string | null;
+    concept_title: string | null;
+    concept_translations: unknown;
     progress: ProgressStatus | null;
   }>(
-    `select lp.id, lp.slug, lp.title, lp.description, lp.review_status, lp.is_demo, lp.access, lp.version,
-            s.position, s.note, l.id as lesson_id, l.slug as lesson_slug, l.title as lesson_title,
-            l.estimated_minutes, p.status as progress
+    `select lp.id, lp.slug, lp.title, lp.description, lp.review_status, lp.is_demo, lp.access, lp.version, lp.translations,
+            s.position, s.note, l.id as lesson_id, l.slug as lesson_slug, l.title as lesson_title, l.level as lesson_level,
+            cv.body #>> '{translations,es,title}' as lesson_title_es,
+            (l.widget_key is not null or strpos(cv.body::text, '{{widget:') > 0) as has_widget,
+            l.estimated_minutes, c.id as concept_id, c.title as concept_title, c.translations as concept_translations,
+            p.status as progress
      from public.learning_paths lp
      left join public.path_steps s on s.path_id = lp.id
      left join public.lessons l on l.id = s.lesson_id
+     left join public.lesson_versions cv on cv.lesson_id = l.id and cv.version = l.current_version
+     left join public.entities c on c.id = l.concept_id
      left join public.lesson_progress p on p.lesson_id = l.id and p.user_id = auth.uid()
      where lp.workspace_id = $1
      order by lp.title, s.position
@@ -358,9 +410,10 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
       isDemo: row.is_demo,
       access: row.access,
       version: row.version,
+      es: pathTranslationsSchema.parse(row.translations ?? {}).es ?? null,
       steps: [],
     };
-    if (row.lesson_id && row.lesson_slug && row.lesson_title && row.position !== null) {
+    if (row.lesson_id && row.lesson_slug && row.lesson_title && row.position !== null && row.lesson_level && row.concept_id) {
       path.steps.push({
         position: row.position,
         note: row.note ?? '',
@@ -368,12 +421,30 @@ export async function listPaths(db: Db, workspaceId: string): Promise<LearningPa
           id: row.lesson_id,
           slug: row.lesson_slug,
           title: row.lesson_title,
+          titleEs: row.lesson_title_es,
+          level: row.lesson_level,
+          hasWidget: row.has_widget ?? false,
           estimatedMinutes: row.estimated_minutes ?? 0,
           progress: row.progress ?? 'not_started',
+          concept: { id: row.concept_id, title: row.concept_title ?? '', titleEs: spanishTitle(row.concept_translations) },
         },
       });
     }
     paths.set(row.id, path);
   }
   return [...paths.values()];
+}
+
+/** Spanish titles and summaries of the concepts of a workspace, keyed by concept id. */
+export async function listConceptTranslations(db: Db, workspaceId: string): Promise<Map<string, { title?: string; summary?: string }>> {
+  const { rows } = await db.query<{ id: string; translations: unknown }>(
+    "select id, translations from public.entities where workspace_id = $1 and translations <> '{}'::jsonb",
+    [workspaceId],
+  );
+  const result = new Map<string, { title?: string; summary?: string }>();
+  for (const row of rows) {
+    const es = entityTranslationsSchema.parse(row.translations).es;
+    if (es) result.set(row.id, es);
+  }
+  return result;
 }
