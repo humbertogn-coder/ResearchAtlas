@@ -26,6 +26,8 @@
     "db:seed": "node scripts/db.mjs seed",
     "db:reset": "node scripts/db.mjs reset",
     "db:status": "node scripts/db.mjs status",
+    "user:add": "node scripts/user.mjs add",
+    "user:list": "node scripts/user.mjs list",
     "test": "npm run test:unit && npm run test:content && npm run test:db",
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",

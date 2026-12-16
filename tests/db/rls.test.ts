@@ -15,6 +15,7 @@ import {
   type Fixtures,
 } from './helpers';
 import { seed } from '../support/seed-facts';
+import { demo } from '../support/env';
 
 /**
  * Authorization tests against a real PostgreSQL database with the migrations
@@ -541,13 +542,18 @@ describe('cross-workspace references are impossible at the schema level', () => 
 
 describe('seeded demo data', () => {
   it('is entirely flagged as demo data', async () => {
-    for (const table of ['workspaces', 'profiles', 'projects', 'entities', 'relationships', 'lessons', 'learning_paths']) {
+    for (const table of ['workspaces', 'projects', 'entities', 'relationships', 'lessons', 'learning_paths']) {
       expect(await count(admin, `select 1 from public.${table} where not is_demo`), table).toBe(0);
     }
     for (const table of ['entities', 'relationships', 'lessons']) {
       expect(await count(admin, `select 1 from public.${table} where origin <> 'demo_seed'`), table).toBe(0);
     }
-    expect(await count(admin, "select 1 from auth.users where email not like '%@atlas-demo.example'")).toBe(0);
+    // People are demo accounts, or local accounts added with `npm run user:add`
+    // (ADR 0017). The demo flag of a profile must match its address exactly.
+    const demoAddress = "u.email like '%@atlas-demo.example'";
+    expect(await count(admin, `select 1 from auth.users u join public.profiles p on p.id = u.id where p.is_demo <> (${demoAddress})`)).toBe(0);
+    expect(await count(admin, `select 1 from auth.users u left join public.profiles p on p.id = u.id where p.id is null and ${demoAddress}`)).toBe(0);
+    expect(await count(admin, `select 1 from auth.users u where ${demoAddress}`)).toBe(Object.keys(demo).length);
   });
 
   it('stores lesson bodies that satisfy the shared schema and ships no pre-checked citation', async () => {

@@ -233,6 +233,12 @@ Not in this delivery: Spanish for curator and reviewer screens, Spanish
 editing in the lesson form, Spanish search, and lessons for MXenes and
 geochemistry topics, which appear in the ranking with fewer papers.
 
+Follow-up in the same delivery: local accounts (ADR 0017). `npm run user:add`
+adds or updates a person's own sign-in in a local or private-demo database,
+with the password typed without echo and stored only as a hash;
+`npm run user:list` lists them. `db:seed` keeps them and `db:reset` refuses to
+delete them unless asked.
+
 ## Remaining phase 1 work
 
 Exit gate: 10 to 15 **reviewed** nodes, two interactive examples, real CRUD,

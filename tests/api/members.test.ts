@@ -16,6 +16,7 @@ let student: ApiClient;
 let visitor: ApiClient;
 let harborPi: ApiClient;
 let ids: Record<'pi' | 'owner' | 'student' | 'visitor', string>;
+let harborIds: Record<'pi' | 'student', string>;
 
 type MemberRow = { userId: string; displayName: string; role: string; canReview: boolean; canCurate: boolean };
 const rights = (client: ApiClient, userId: string, body: unknown, options?: Parameters<ApiClient['request']>[2]) =>
@@ -35,6 +36,7 @@ beforeAll(async () => {
   await visitor.post('/api/v1/workspaces/select', { workspaceId: northWorkspaceId });
   const me = async (client: ApiClient) => (await client.get('/api/v1/me')).json.user.id as string;
   ids = { pi: await me(pi), owner: await me(owner), student: await me(student), visitor: await me(visitor) };
+  harborIds = { pi: await me(harborPi), student: await me(await signedIn(demo.harborStudent)) };
   await reset();
 });
 
@@ -51,13 +53,19 @@ describe('member list', () => {
     const response = await student.get('/api/v1/members');
     expect(response.status).toBe(200);
     const members = response.json.members as MemberRow[];
-    expect(members.map((m) => m.role)).toEqual(['pi', 'owner', 'member', 'guest']);
-    expect(members.map((m) => m.userId).sort()).toEqual(Object.values(ids).sort());
+    // A local database may also hold local accounts added with `npm run user:add`
+    // (ADR 0017); the demo members must be exactly the seeded ones.
+    const northDemo = new Set(Object.values(ids));
+    const seeded = members.filter((m) => northDemo.has(m.userId));
+    expect(seeded.map((m) => m.role)).toEqual(['pi', 'owner', 'member', 'guest']);
+    expect(seeded.map((m) => m.userId).sort()).toEqual([...northDemo].sort());
     expect(JSON.stringify(response.json)).not.toMatch(/@|password/i);
 
     const harbor = (await harborPi.get('/api/v1/members')).json.members as MemberRow[];
-    expect(harbor).toHaveLength(3);
+    const harborOnly = [harborIds.pi, harborIds.student];
+    expect(harbor.map((m) => m.userId)).toEqual(expect.arrayContaining([...harborOnly, ids.visitor]));
     expect(harbor.map((m) => m.userId)).not.toContain(ids.student);
+    for (const id of harborOnly) expect(members.map((m) => m.userId)).not.toContain(id);
   });
 
   it('is closed to guests and to signed-out callers', async () => {

@@ -21,7 +21,7 @@ records or real research data (see [data handling](../policies/data-handling.md)
 | Layer | What it does |
 |---|---|
 | The address | Random and long. It changes every time the tunnel starts and stops working when you close it |
-| Sign-in | Every page except the sign-in page needs an account. The only accounts are the six demo accounts |
+| Sign-in | Every page except the sign-in page needs an account: the six demo accounts, plus any local account you add with `npm run user:add` |
 | The demo password | Generated on your computer by `npm run setup` and stored in `.env`. It is not in the repository |
 | What is exposed | Only the web app. PostgreSQL listens on `127.0.0.1` and is not reachable through the tunnel |
 | The sign-in page | In a production build it does not list the demo accounts |
@@ -108,6 +108,30 @@ Send them, through a private channel:
 
 Tell them everything they see is synthetic and that they should not type real
 data into it.
+
+## Your own account
+
+To sign in under your own name instead of a demo person, add a local account
+(ADR 0017) while PostgreSQL is running:
+
+```
+npm run user:add
+```
+
+It asks for your e-mail address, the name other members see, the workspace
+(the first one offered, Northfield, holds the lessons) and your role, then for
+a password twice. The password is not shown while you type; use 12 characters
+or more and not one you use for any other service. It is stored only as a hash
+in your local database, never in the repository or in `.env`. Run the command
+again to change your role or password. `npm run user:list` shows the local
+accounts.
+
+- `npm run db:seed` keeps local accounts and their memberships.
+- `npm run db:reset` refuses to run while local accounts exist. Use
+  `npm run db:migrate` and `npm run db:seed` after an update instead, or
+  `npm run db:reset -- --drop-local-accounts` to start over without them.
+- Your address is not listed on the sign-in page, but anyone who has the
+  tunnel address can try passwords against it, so a long password matters.
 
 ## Stop and clean up
 

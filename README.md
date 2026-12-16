@@ -135,7 +135,8 @@ All demo accounts share one password. It is generated on your machine by
 | `npm run db:local:start` / `db:local:stop` | Same without Docker, using `initdb` and `pg_ctl` from PATH |
 | `npm run db:migrate` | Applies new files from `db/migrations` |
 | `npm run db:seed` | Reloads the synthetic demo data (idempotent) |
-| `npm run db:reset` | Drops the application schemas, migrates and seeds. Refuses to run on a non-local database or over non-demo data |
+| `npm run db:reset` | Drops the application schemas, migrates and seeds. Refuses to run on a non-local database, over non-demo workspaces, or while local accounts exist (pass `-- --drop-local-accounts` to delete them) |
+| `npm run user:add` / `user:list` | Adds or updates your own local account (address, name, workspace, role, password typed without echo), or lists local accounts. Local accounts survive `db:seed` (ADR 0017) |
 | `npm run dev` | Development server on port 3000 |
 | `npm run build` then `npm run start` | Production build and server |
 | `npm run start:private` | Production server bound to `127.0.0.1`, for showing a demo through a tunnel |
@@ -186,7 +187,7 @@ review status of demo content and the state of its citations, and put all three
 back afterwards. Authoring tests work only on concepts and lessons they create
 and delete. The append-only histories and the audit log keep the extra
 entries. `npm run db:reset`
-returns everything to the seed state.
+returns everything to the seed state. Local accounts added with `npm run user:add` do not disturb the tests.
 To test against another address, set `ATLAS_TEST_BASE_URL`.
 
 ### Verification status
@@ -273,7 +274,8 @@ workers/ connectors/ notebooks/   Placeholders for later phases
 
 - The local authentication is a development shim: no password reset, no MFA, no
   single sign-on, and sessions cannot be revoked before they expire (8 hours).
-- Memberships and roles are set in the database; Settings only designates
+- Memberships and roles are set in the database or with `npm run user:add`
+  (local accounts only); Settings only designates
   reviewers and curators. There is no screen to read the audit log.
 - The lesson form has no saved drafts, and earlier versions of a lesson are
   listed but cannot be opened or compared.

@@ -83,7 +83,7 @@ that they exist, and are tested, before real data does.
 | Gap | Consequence | Plan |
 |---|---|---|
 | Sessions are stateless | A session stays valid until it expires (at most 8 hours) after sign-out elsewhere or account disabling. Membership changes do take effect immediately, because they are checked in the database on every request | Server-side sessions or a managed auth provider (ADR 0003) |
-| Local auth shim | No password reset, no MFA, no SSO, no lockout notification. Suitable for development only | Supabase Auth or institutional SSO for any deployment with real users |
+| Local auth shim | No password reset, no MFA, no SSO, no lockout notification. Local accounts (`npm run user:add`, ADR 0017) can only be added from a shell on the database's machine and cannot be disabled except in SQL. Suitable for development and a private demo only | Supabase Auth or institutional SSO for any deployment with real users |
 | Rate limiting is in memory | Not shared between instances; cleared on restart; keyed by account only, so it does not stop one client from trying many accounts | Shared store and per-client limits |
 | No Content-Security-Policy | Less defense in depth against script injection | Nonce-based CSP once the widget and chart libraries are checked against it |
 | No HSTS or TLS configuration | Deployment concern; local development is plain HTTP on loopback | Deployment template in phase 6 |

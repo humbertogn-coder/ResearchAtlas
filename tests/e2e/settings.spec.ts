@@ -27,7 +27,8 @@ test.describe('designating reviewers and curators', () => {
     await page.getByRole('navigation', { name: 'Modules' }).getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
     const table = page.getByRole('table', { name: /Members of Northfield/ });
-    await expect(table.getByRole('row')).toHaveCount(5);
+    // Demo names end in "(demo …)"; a local database may also list local accounts (ADR 0017).
+    await expect(table.getByRole('row').filter({ hasText: '(demo' })).toHaveCount(4);
     await expect(table.getByRole('row', { name: /Dr\. Alex Rivera/ })).toContainText('Reviews and curates by role');
     await expect(table.getByRole('row', { name: /Jamie Chen/ })).toContainText('Guests cannot review or curate');
 

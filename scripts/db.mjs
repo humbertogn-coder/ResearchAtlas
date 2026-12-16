@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // Database tasks: migrate | seed | reset | status
 //
+// Local accounts (added with `npm run user:add`) survive `seed`, which gives
+// them back their memberships in the demo workspaces; `reset` refuses to run
+// while they exist unless called with --drop-local-accounts.
+//
 // db/migrations is the single source of truth for the schema. Files are applied
 // in name order, each in its own transaction, and recorded with a checksum in
 // atlas_meta.schema_migrations. An applied file must never be edited; add a new
@@ -11,6 +15,7 @@ import { join } from 'node:path';
 import pg from 'pg';
 import { loadLesson } from './lib/content.mjs';
 import { adminConnection, isLocalHost, loadEnv, repoRoot, requireEnv } from './lib/env.mjs';
+import { captureLocalMemberships, countLocalAccounts, restoreLocalMemberships } from './lib/local-accounts.mjs';
 import { hashPassword } from './lib/password.mjs';
 
 loadEnv();
@@ -139,6 +144,13 @@ async function reset(client) {
   if (foreign > 0) {
     throw new Error(`Refusing to reset: the database contains ${foreign} workspace(s) that are not demo data.`);
   }
+  const localAccounts = await countLocalAccounts(client);
+  if (localAccounts > 0 && !process.argv.includes('--drop-local-accounts')) {
+    throw new Error(
+      `Refusing to reset: the database has ${localAccounts} local account(s) (see "npm run user:list") that a reset would delete. ` +
+        'Run "npm run db:migrate" and "npm run db:seed" instead, which keep them, or "npm run db:reset -- --drop-local-accounts" to delete them too.',
+    );
+  }
   await client.query('drop schema if exists atlas_meta cascade');
   await client.query('drop schema if exists app cascade');
   await client.query('drop schema if exists public cascade');
@@ -173,6 +185,8 @@ async function seed(client) {
   const one = async (sql, params) => (await client.query(sql, params)).rows[0];
 
   await inTransaction(client, async () => {
+    // Local accounts are not demo data: keep their memberships across the reload.
+    const localMemberships = await captureLocalMemberships(client);
     // Idempotent: remove previous demo data first (cascades to everything scoped to it).
     await client.query('delete from public.workspaces where is_demo');
     await client.query('delete from auth.users where email like $1', [`%@${DEMO_EMAIL_DOMAIN}`]);
@@ -324,6 +338,12 @@ async function seed(client) {
       }
       console.log(`  seeded workspace ${ws.slug}`);
     }
+
+    const skipped = await restoreLocalMemberships(client, localMemberships);
+    if (localMemberships.length > 0) {
+      console.log(`  kept ${localMemberships.length - skipped.length} membership(s) of local accounts`);
+    }
+    for (const row of skipped) console.log(`  dropped a local account's membership in "${row.workspace}": that workspace is no longer in the demo data`);
   });
   console.log(`Synthetic demo data loaded (${users.length} demo accounts, ${workspaces.length} workspaces).`);
 }
