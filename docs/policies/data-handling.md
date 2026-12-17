@@ -35,6 +35,15 @@ database and storage. The seed and reset commands refuse to run against a
 non-local database, and refuse to reset a database that contains a workspace
 that is not demo data.
 
+One narrower case is allowed (ADR 0018): a maintainer may load the
+bibliographic metadata of published work (title, year, DOI, and optionally
+venue and printed author list) into a private workspace of a local database,
+with `npm run workspace:add` and `npm run publications:import`. The file they
+import stays outside the repository or in an ignored folder such as
+`db/papers/`. Only members of that workspace see the records; demo accounts
+cannot join it. Full text, unpublished results and records about people still
+wait for the pilot deployment.
+
 ## References and citations
 
 A citation is shown as "not yet checked" until a reviewer records that they

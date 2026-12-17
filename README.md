@@ -136,6 +136,8 @@ All demo accounts share one password. It is generated on your machine by
 | `npm run db:migrate` | Applies new files from `db/migrations` |
 | `npm run db:seed` | Reloads the synthetic demo data (idempotent) |
 | `npm run db:reset` | Drops the application schemas, migrates and seeds. Refuses to run on a non-local database, over non-demo workspaces, or while local accounts exist (pass `-- --drop-local-accounts` to delete them) |
+| `npm run workspace:add` / `workspace:list` | Creates or lists private workspaces (not demo data) owned by a local account. `db:seed` leaves them alone (ADR 0018) |
+| `npm run publications:import -- --workspace <slug> --file <file.csv>` | Loads bibliographic records from a CSV file into a private workspace; `--dry-run` shows what would change. Keep real lists out of the repository (ADR 0018) |
 | `npm run user:add` / `user:list` | Adds or updates your own local account (address, name, workspace, role, password typed without echo), or lists local accounts. Local accounts survive `db:seed` (ADR 0017) |
 | `npm run dev` | Development server on port 3000 |
 | `npm run build` then `npm run start` | Production build and server |
@@ -187,7 +189,7 @@ review status of demo content and the state of its citations, and put all three
 back afterwards. Authoring tests work only on concepts and lessons they create
 and delete. The append-only histories and the audit log keep the extra
 entries. `npm run db:reset`
-returns everything to the seed state. Local accounts added with `npm run user:add` do not disturb the tests.
+returns everything to the seed state. Local accounts (`npm run user:add`) and private workspaces (`npm run workspace:add`) do not disturb the tests.
 To test against another address, set `ATLAS_TEST_BASE_URL`.
 
 ### Verification status

@@ -28,6 +28,7 @@ const SOURCE_LABELS: Record<string, string> = {
   openalex: 'OpenAlex',
   crossref: 'Crossref',
   bibtex: 'BibTeX file',
+  file: 'Imported from a metadata file',
 };
 
 export default async function PublicationPage({ params }: { params: Promise<{ id: string }> }) {
@@ -72,14 +73,20 @@ export default async function PublicationPage({ params }: { params: Promise<{ id
           In the order printed on the publication, with the affiliation given there. This is not a statement about who was a
           member of the group or what each person did.
         </p>
-        <ol className="mt-3 space-y-2" data-testid="publication-authors">
-          {publication.authors.map((author) => (
-            <li key={author.position}>
-              <span className="font-medium">{author.name}</span>
-              {author.affiliation ? <span className="block text-sm text-muted">{author.affiliation}</span> : null}
-            </li>
-          ))}
-        </ol>
+        {publication.authors.length === 0 ? (
+          <p className="mt-3 text-muted" data-testid="publication-authors-missing">
+            No author list has been recorded for this publication yet.
+          </p>
+        ) : (
+          <ol className="mt-3 space-y-2" data-testid="publication-authors">
+            {publication.authors.map((author) => (
+              <li key={author.position}>
+                <span className="font-medium">{author.name}</span>
+                {author.affiliation ? <span className="block text-sm text-muted">{author.affiliation}</span> : null}
+              </li>
+            ))}
+          </ol>
+        )}
       </section>
 
       <section aria-labelledby="record-heading" className="mt-8">

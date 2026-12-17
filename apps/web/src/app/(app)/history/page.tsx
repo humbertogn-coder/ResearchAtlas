@@ -67,7 +67,7 @@ export default async function HistoryPage() {
         <div className="mt-8 max-w-2xl">
           <EmptyState title={isFullMember(workspace.role) ? 'No publications have been recorded yet' : 'No publications are shared with guests'}>
             {isFullMember(workspace.role)
-              ? 'Records are loaded by an administrator for now. Importing from open metadata is planned.'
+              ? 'An administrator loads records from a metadata file with "npm run publications:import". Importing from open metadata is planned.'
               : 'The catalog of this workspace is visible to its members.'}
           </EmptyState>
         </div>
@@ -164,8 +164,18 @@ export default async function HistoryPage() {
                         <Link href={`/history/publications/${publication.id}`} className="link font-medium">
                           {publication.title}
                         </Link>
-                        <span className="mt-0.5 block text-sm text-muted">{authorLine(publication.authors)}</span>
-                        <span className="block text-sm text-muted">{publication.venue}</span>
+                        {publication.authors.length > 0 ? (
+                          <span className="mt-0.5 block text-sm text-muted">{authorLine(publication.authors)}</span>
+                        ) : null}
+                        {publication.venue ? <span className="block text-sm text-muted">{publication.venue}</span> : null}
+                        {publication.doi && !workspace.isDemo ? (
+                          <span className="block text-sm text-muted">
+                            DOI{' '}
+                            <a href={`https://doi.org/${publication.doi}`} className="link font-mono text-[0.85rem]" rel="noreferrer noopener">
+                              {publication.doi}
+                            </a>
+                          </span>
+                        ) : null}
                         {publication.versionOf ? (
                           <span className="mt-1 block text-sm">
                             Earlier version of{' '}
@@ -192,7 +202,7 @@ export default async function HistoryPage() {
           Not built yet
         </h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
-          <li>Importing records from open metadata, with source snapshots</li>
+          <li>Importing records from open metadata (OpenAlex, Crossref), with source snapshots. A metadata file can be imported from the command line</li>
           <li>Finding and resolving duplicate records</li>
           <li>Adding and correcting records in the app, and reviewing them</li>
           <li>Full text, extracted claims, methods and curated lineages</li>

@@ -287,6 +287,15 @@ Still to build on synthetic data, in this order:
 3. Adding and correcting records in the app, recording the relation to the
    group, and review.
 
+Delivered after sprint 10 on the maintainer's request (ADR 0018): private
+workspaces (`npm run workspace:add`) and an importer for a CSV file of
+bibliographic metadata (`npm run publications:import`), checked whole before
+anything is written, idempotent, refusing demo workspaces, tested on synthetic
+fixtures. The maintainer loads his group's list (title, year, DOI from his
+private inventory) into his own local database; nothing of it is in the
+repository. Item 1 above (open metadata with source snapshots) is still to
+build.
+
 Needs the maintainer and the group before it can start:
 
 4. Confirming the focal researcher's identifiers and running the importer on

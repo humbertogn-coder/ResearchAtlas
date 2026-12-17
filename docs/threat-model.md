@@ -68,6 +68,7 @@ that they exist, and are tested, before real data does.
 | Reviewing unreadable records | The function reports them as not found, including to a PI | `tests/db/review.test.ts` |
 | Forgotten authorization in code | Login role has no privileges until it switches role; no policy means no rows | `tests/db` "default deny" |
 | Credential exposure | Password hashes (scrypt) readable only by a dedicated role used by sign-in | `tests/db` "default deny" |
+| Real publication records reached through demo accounts | Real records are imported only into a private workspace (ADR 0018); demo workspaces are refused; demo accounts cannot own or join a private workspace through the commands; row-level security per workspace | `tests/db/publication-import.test.ts` |
 | Account enumeration and guessing | Same answer and same work for unknown account and wrong password; failures limited per account | `tests/api` |
 | Cross-site request forgery | SameSite=Lax cookie; state-changing requests must carry a matching Origin | `tests/api` "cross-site request forgery" |
 | Clickjacking, MIME sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `tests/api` "response headers" |

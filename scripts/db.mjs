@@ -142,7 +142,10 @@ async function reset(client) {
   assertDestructiveAllowed('reset the database');
   const foreign = await nonDemoWorkspaceCount(client);
   if (foreign > 0) {
-    throw new Error(`Refusing to reset: the database contains ${foreign} workspace(s) that are not demo data.`);
+    throw new Error(
+      `Refusing to reset: the database contains ${foreign} workspace(s) that are not demo data (see "npm run workspace:list"). ` +
+        'Run "npm run db:migrate" and "npm run db:seed" instead, which leave them alone.',
+    );
   }
   const localAccounts = await countLocalAccounts(client);
   if (localAccounts > 0 && !process.argv.includes('--drop-local-accounts')) {

@@ -133,6 +133,23 @@ accounts.
 - Your address is not listed on the sign-in page, but anyone who has the
   tunnel address can try passwords against it, so a long password matters.
 
+## Your group's publications
+
+To see a real publication list under History, put it in a private workspace
+(ADR 0018). Keep the CSV file in an ignored folder such as `db/papers/`.
+
+```
+npm run workspace:add
+npm run publications:import -- --workspace <slug> --file db\papers\<your file>.csv --dry-run
+npm run publications:import -- --workspace <slug> --file db\papers\<your file>.csv
+```
+
+`workspace:add` asks for a short name (slug), a display name and the owner (your
+local account). The import checks the whole file first and asks before writing;
+running it again changes nothing. In the app, pick the workspace with the
+switcher at the top. Only its members see it: the demo accounts, and anyone you
+invite with them, cannot.
+
 ## Stop and clean up
 
 - Press `Ctrl+C` in both windows, then `npm run db:local:stop`. The address
